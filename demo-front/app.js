@@ -1,7 +1,11 @@
 import { createDemoService, PRIORITIES, CATEGORY_LABELS, categoryGroup, toolLabel } from './demo-service.js';
 import { createApiService } from './api-service.js';
 
-const live = location.pathname.startsWith('/app/') && new URLSearchParams(location.search).get('demo') !== '1';
+const servedByApi = location.pathname.startsWith('/app/');
+const live = servedByApi && new URLSearchParams(location.search).get('demo') !== '1';
+const appHome = servedByApi ? '/app/' : ['localhost', '127.0.0.1'].includes(location.hostname)
+  ? `${location.protocol}//${location.hostname}:8000/app/` : '';
+const demoUrl = '/app/?demo=1#repositories';
 const service = live ? createApiService() : createDemoService();
 const copy = (real, demo) => live ? real : demo;
 const main = document.querySelector('#main');
@@ -41,7 +45,7 @@ const paths = {
 const icon = name => `<svg class="icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] ?? paths.info}</svg>`;
 const status = value => `<span class="status ${e(value)}"><span class="status-dot"></span>${e(titleCase(value))}</span>`;
 const priority = value => `<span class="priority-badge ${e(value)}"><span class="priority-mark" aria-hidden="true"><i></i><i></i><i></i></span>${e(titleCase(value))}</span>`;
-const route = () => (location.hash.slice(1) || 'overview').split('/').map(part => { try { return decodeURIComponent(part); } catch { return ''; } });
+const route = () => (location.hash.slice(1) || (live ? 'welcome' : 'overview')).split('/').map(part => { try { return decodeURIComponent(part); } catch { return ''; } });
 const reportLink = id => `#report/${encodeURIComponent(id)}`;
 const activeLink = analysis => ['queued', 'running'].includes(analysis.status) ? `#analyses/${encodeURIComponent(analysis.id)}` : reportLink(analysis.id);
 const date = iso => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
@@ -55,21 +59,46 @@ const heading = (title, subtitle, actions = '') => `<div class="page-heading"><d
 const notice = (title, content, variant = '') => `<div class="notice ${variant}">${icon(variant === 'warning' || variant === 'error' ? 'warning' : 'info')}<div>${title ? `<strong>${e(title)}</strong>` : ''}${e(content)}</div></div>`;
 const empty = (title, description, action = '', symbol = 'search') => `<div class="empty-state"><div class="empty-icon">${symbol === 'shield' ? '<img class="brand-icon" src="./assets/brand/logo-icon.svg" width="242" height="298" alt="">' : icon(symbol)}</div><h2>${e(title)}</h2><p>${e(description)}</p>${action}</div>`;
 
-function signedOut(message = 'Sign in to select authorized repositories and view your reports.') {
+function welcome(githubEnabled) {
   state.user = null; state.repositories = []; state.analyses = []; state.installations = [];
   state.installation = null; state.selectedRepository = null;
   document.querySelector('.workspace-label').textContent = 'Your workspace';
   document.querySelector('#reset-demo').hidden = true;
-  return heading('Connect your GitHub account', 'Analyze repositories you own or are authorized to assess.')
-    + `<section class="panel">${empty('Sign in with GitHub', message, button('Sign in with GitHub', service.loginUrl), 'repository')}</section>`;
+  document.body.classList.add('welcome-page');
+  document.title = 'Get started · CyberCheck';
+  main.innerHTML = `<div class="welcome">
+    <img class="brand-logo" src="./assets/brand/logo-horizontal.svg" width="1478" height="298" alt="CyberCheck">
+    <h1>Find security issues in your code</h1>
+    <p>Explore a sample analysis or connect GitHub to check your own Python repositories.</p>
+    <div class="welcome-options">
+      <section class="panel welcome-option">
+        <span class="repo-mark">${icon('analysis')}</span>
+        <h2>Try the demo</h2>
+        <p>Run a simulated analysis and explore the report. No account needed.</p>
+        ${button('Open demo', demoUrl, 'secondary')}
+      </section>
+      <section class="panel welcome-option welcome-option-primary">
+        <span class="repo-mark">${icon('repository')}</span>
+        <h2>Use your own repositories</h2>
+        <p>Sign in with GitHub and choose which repositories CyberCheck can read.</p>
+        ${button('Connect GitHub', githubEnabled ? service.loginUrl : '#integrations')}
+      </section>
+    </div>
+  </div>`;
 }
 
 if (live) {
-  document.querySelector('.demo-badge').textContent = 'GitHub connected workspace';
   document.querySelector('.demo-label').textContent = 'Your repository analyses';
   document.querySelector('.sidebar-footer p').textContent = 'Real reports from authorized repositories.';
   document.querySelector('#reset-demo').textContent = 'Sign out';
   document.querySelector('meta[name="description"]').content = 'Analyze authorized GitHub repositories with CyberCheck.';
+} else {
+  document.body.classList.add('demo-mode');
+  if (appHome) {
+    const exitDemo = document.querySelector('#exit-demo');
+    exitDemo.href = appHome;
+    exitDemo.hidden = false;
+  }
 }
 
 function showToast(message) {
@@ -137,7 +166,12 @@ function repoOptions() {
 function repositoriesView() {
   const selected = state.repositories.find(r => r.id === state.selectedRepository) ?? state.repositories[0];
   const installationPicker = live ? `<label class="field" for="installation">GitHub account or organization<select id="installation"><option value="">Select an installation</option>${state.installations.map(item => `<option value="${item.id}"${state.installation === item.id ? ' selected' : ''}${item.suspended ? ' disabled' : ''}>${e(item.account)}${item.suspended ? ' (suspended)' : ''}</option>`).join('')}</select></label>` : '';
-  if (!selected) return heading('Repositories', 'Choose a repository and configure your next analysis.') + installationPicker + `<section class="panel">${empty('No repositories available', 'Select an installation with repository access. If none is listed, install the CyberCheck GitHub App on selected repositories or ask your organization owner to grant access.', '<button class="button secondary" type="button" data-action="retry">Refresh access</button>', 'repository')}</section>`;
+  if (!selected) {
+    const refresh = '<button class="button secondary" type="button" data-action="retry">Refresh access</button>';
+    const actions = live ? `<div class="form-actions">${button('Manage GitHub access', '#integrations')}${refresh}</div>` : refresh;
+    return heading('Repositories', 'Choose a repository and configure your next analysis.') + installationPicker
+      + `<section class="panel">${empty('No repositories available', copy('Select a GitHub account with repository access, or manage your access in Integrations.', 'Refresh to load the example repositories.'), actions, 'repository')}</section>`;
+  }
   state.selectedRepository = selected.id;
   return heading('Repositories', 'Choose a repository and configure your next analysis.') + installationPicker + `<div class="stack"><div class="repo-layout"><section><div class="toolbar"><label class="search-field">${icon('search')}<input id="repository-search" type="search" placeholder="Search repositories…" aria-label="Search repositories" value="${e(state.search)}"></label></div><div class="panel"><div class="panel-header"><div><h2>Available repositories<span class="section-count">${state.repositories.length}</span></h2><p>${copy("Authorized GitHub installation \u00b7 Read-only access", "Example GitHub installation \u00b7 Read-only access")}</p></div>${icon('repository')}</div><div id="repository-options">${repoOptions()}</div></div></section><section class="panel"><div class="panel-header"><h2>Configure analysis</h2></div><form class="panel-body analysis-form" id="analysis-form"><label class="field">Selected repository<span class="selected-repo-field" id="selected-repository">${icon('repository')}${e(selected.full_name)}</span></label><label class="field" for="reference">Reference <span class="muted">(optional)</span><input id="reference" name="reference" maxlength="200" autocomplete="off" spellcheck="false" placeholder="${e(selected.default_branch)}"><small>A branch, tag, or full commit SHA. Defaults to the selected repository’s default branch.</small></label><label class="checkbox-field"><input type="checkbox" id="authorization" name="authorization" required><span>I own this project or have written authorization.<small>Analyses are limited to repositories you are allowed to assess.</small></span></label><label class="checkbox-field"><input type="checkbox" id="dependency-lookup" name="dependency_lookup"><span>Allow external dependency metadata lookup.<small>${copy("When enabled, dependency names and versions may be sent to vulnerability databases. Project source is not sent for this lookup.", "In a real analysis, dependency names and versions may be sent to vulnerability databases. This demo sends nothing.")}</small></span></label><p id="form-error" class="form-error" role="alert"></p><div class="form-actions"><button class="button" id="start-analysis" type="submit" disabled>${icon('analysis')}Start analysis</button><a class="button ghost" href="#overview">Cancel</a></div><p class="subtle-note">${copy("The worker downloads the selected revision temporarily and removes source files after execution.", "No repository is downloaded and no scanner runs. This preview demonstrates the intended workflow.")}</p></form></section></div>${notice(copy('Authorized access', 'A controlled workspace'), copy('Repository access is checked again when the worker downloads the commit.', 'These example repositories are fictional. No GitHub account is accessed.'))}</div>`;
 }
@@ -232,32 +266,41 @@ function historyView() {
 async function render({ focus = true } = {}) {
   const epoch = ++routeEpoch;
   clearTimeout(pollTimer);
-  const [page, id, detail] = route();
-  const active = ['report', 'finding'].includes(page) ? 'analyses' : page === 'connection' ? 'integrations' : page;
-  navigation(active);
+  let [page, id, detail] = route();
+  const integrationPage = ['integrations', 'connection'].includes(page);
   main.setAttribute('aria-busy', 'true');
   main.innerHTML = '<div class="loading-state" role="status">Loading workspace…<div class="skeleton short"></div><div class="skeleton"></div></div>';
   try {
     if (live) {
       let session;
       try { session = await service.session(); } catch (error) {
-        if (!['integrations', 'connection'].includes(page) || error.status !== 401) throw error;
+        if (error.status !== 401) throw error;
         state.user = null;
       }
       if (epoch !== routeEpoch) return;
       if (session) {
-      if (state.user?.id !== session.user.id) {
-        state.installation = null; state.selectedRepository = null;
-        state.repositories = []; state.analyses = [];
-      }
-      state.user = session.user;
-      document.querySelector('.workspace-label').textContent = session.user.login;
-      document.querySelector('#reset-demo').hidden = false;
+        if (state.user?.id !== session.user.id) {
+          state.installation = null; state.selectedRepository = null;
+          state.repositories = []; state.analyses = [];
+        }
+        state.user = session.user;
+        document.querySelector('.workspace-label').textContent = session.user.login;
+        document.querySelector('#reset-demo').hidden = false;
+        if (page === 'welcome') {
+          page = 'repositories';
+          history.replaceState(null, '', '#repositories');
+        }
+      } else if (!integrationPage) {
+        const configuration = await service.configuration();
+        if (epoch === routeEpoch) welcome(configuration.github_enabled);
+        return;
       }
     }
+    document.body.classList.remove('welcome-page');
+    navigation(['report', 'finding'].includes(page) ? 'analyses' : integrationPage ? 'integrations' : page);
     let html;
     let analysis;
-    if (['integrations', 'connection'].includes(page)) {
+    if (integrationPage) {
       let configuration = { github_enabled: false }, integrationError = '';
       if (live) {
         configuration = await service.configuration(); if (epoch !== routeEpoch) return;
@@ -304,7 +347,8 @@ async function render({ focus = true } = {}) {
   } catch (error) {
     if (epoch !== routeEpoch) return;
     if (live) {
-      main.innerHTML = error.status === 401 ? signedOut() : heading('Could not load this page', 'Your stored reports have not been changed.')
+      if (error.status === 401) welcome(true);
+      else main.innerHTML = heading('Could not load this page', 'Your stored reports have not been changed.')
         + notice('Request failed', error.message, 'error') + '<button class="button secondary" data-action="retry" type="button">Try again</button>';
     } else main.innerHTML = heading('This example is unavailable', 'Your demo workspace can be restored at any time.') + notice('Could not load the view', error.message, 'error') + `<div class="error-actions">${button('Open history', '#history', 'secondary')}<button class="button" data-action="reset" type="button">Reset demo data</button></div>`;
   } finally {
@@ -388,9 +432,7 @@ document.querySelector('#reset-demo').addEventListener('click', async () => {
   if (!live) return resetDemo();
   clearTimeout(pollTimer);
   try { await service.logout(); } catch (error) { if (error.status !== 401) { showToast(error.message); return; } }
-  ++routeEpoch;
-  main.innerHTML = signedOut('You have signed out. Your stored reports have not been deleted.');
-  main.setAttribute('aria-busy', 'false');
+  location.replace('/app/');
 });
 document.querySelector('.skip-link').addEventListener('click', event => { event.preventDefault(); main.focus(); });
 document.addEventListener('click', async event => {
@@ -429,18 +471,17 @@ window.addEventListener('pagehide', () => { clearTimeout(pollTimer); clearTimeou
 function integrationsView(configuration, error = '') {
   const authorized = state.installations.filter(item => !item.suspended);
   const installUrl = configuration.installation_url;
-  const backend = ['localhost', '127.0.0.1'].includes(location.hostname) ? `${location.protocol}//${location.hostname}:8000/app/#integrations` : '';
   return heading('Integrações', 'Conecte o GitHub e escolha os repositórios autorizados para análise.')
     + `<section class="panel connection-panel"><div class="panel-body analysis-form"><h2>GitHub</h2>
       ${error ? notice('Não foi possível verificar o acesso', error, 'error') : ''}
-      ${!live ? `<p>O modo demo usa exemplos simulados. Para conectar sua conta, abra o CyberCheck servido pela API.</p>${backend ? button('Abrir integração real', backend) : ''}`
+      ${!live ? `<p>O modo demo usa exemplos simulados. Para conectar sua conta, abra o CyberCheck servido pela API.</p>${appHome ? button('Exit demo', appHome) : ''}`
         : state.user ? `<p>Conta conectada: <strong>${e(state.user.login)}</strong></p>
           ${authorized.length ? `<form id="integration-selection" class="analysis-form"><label class="field" for="integration-installation">Conta ou organização<select id="integration-installation" name="installation_id">${authorized.map(item => `<option value="${item.id}"${item.id === state.installation ? ' selected' : ''}>${e(item.account)}</option>`).join('')}</select></label><button class="button" type="submit">Escolher repositório</button></form>` : notice('Nenhuma instalação disponível', 'Autorize a App no GitHub e selecione os repositórios que deseja analisar. Organizações podem exigir aprovação de um administrador.')}
           <div class="form-actions">${installUrl ? button('Autorizar repositórios', installUrl, 'secondary') : ''}<a class="button secondary" href="${service.loginUrl}">Reconectar GitHub</a><button class="button secondary" type="button" id="disconnect-github">Desconectar</button></div>
           <p class="subtle-note">Desconectar encerra esta sessão do CyberCheck e mantém seu histórico. Para revogar a instalação, use as configurações do GitHub.</p>`
         : configuration.github_enabled ? `<p>Entre com sua conta e autorize apenas os repositórios que deseja analisar. As credenciais permanecem no servidor.</p>${button('Conectar GitHub', service.loginUrl)}`
         : notice('Configuração do servidor pendente', 'O responsável pelo CyberCheck precisa configurar as credenciais da GitHub App.')}
-      ${live ? `<div class="form-actions"><button class="text-button" type="button" data-action="retry">Atualizar conexão</button>${button('Use demo mode', '/app/?demo=1#overview', 'secondary')}</div>` : ''}
+      ${live ? `<div class="form-actions"><button class="text-button" type="button" data-action="retry">Atualizar conexão</button>${button('Use demo mode', demoUrl, 'secondary')}</div>` : ''}
       <p id="integration-action-error" class="form-error" role="alert"></p>
     </div></section>`;
 }
@@ -456,7 +497,7 @@ document.addEventListener('click', async event => {
   const target = event.target.closest('#disconnect-github');
   if (!target || target.disabled) return;
   target.disabled = true;
-  try { await service.logout(); state.user = null; state.installations = []; state.installation = null; await render(); }
+  try { await service.logout(); location.replace('/app/'); }
   catch (error) { const node = document.querySelector('#integration-action-error'); if (node) node.textContent = error.message; }
   finally { target.disabled = false; }
 });

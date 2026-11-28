@@ -69,6 +69,8 @@ These tests verify simulated lifecycle, authorization validation, coverage, fixt
 
 ## Consolidated integration
 
+Open `http://127.0.0.1:8000/app/` to try a simulated analysis or sign in with GitHub. Signed-in users go directly to the repository picker. Select **Exit demo** in the demo banner to return to the main app.
+
 Open `http://127.0.0.1:8000/app/#integrations` for GitHub login, installation selection and sign-out. The frontend uses the main API contracts (`/auth/me`, `/api/github/installations`, repository pagination by installation and CSRF-protected writes). The previous local bearer-token form is not an alternate login path when OAuth is enabled.
 
 Demo mode remains available at `/app/?demo=1#overview` and through the standalone static server. Historical website reports are rendered with null repository/commit fields. The global visual design and brand assets are preserved. See [the consolidation guide](../markdown/GITHUB-INTEGRATION.md) for configuration, migration and live validation.
