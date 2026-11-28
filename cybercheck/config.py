@@ -22,6 +22,7 @@ class Settings:
     public_url: str = "http://127.0.0.1:8000"
     session_key: str = ""
     github_app_slug: str = "cybercheck-sudoers"
+    semgrep_bin: str = ""
 
     def __post_init__(self):
         if not self.github_client_id and len(self.api_token) < 32:
@@ -53,6 +54,7 @@ class Settings:
             private_key_path=os.getenv("GITHUB_PRIVATE_KEY_PATH", ""),
             osv_bin=os.getenv("OSV_SCANNER_BIN", "osv-scanner"),
             betterleaks_bin=os.getenv("BETTERLEAKS_BIN", "betterleaks"),
+            semgrep_bin=os.getenv("SEMGREP_BIN", ""),
             scanner_timeout=int(os.getenv("CYBERCHECK_SCANNER_TIMEOUT", "120")),
             cors_origins=tuple(filter(None, (v.strip() for v in os.getenv(
                 "CYBERCHECK_CORS_ORIGINS", ""

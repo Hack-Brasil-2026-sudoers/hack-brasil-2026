@@ -4,7 +4,7 @@ Contract version: **0.3.0**, November 19, 2026. Implemented by `cybercheck/api.p
 
 ## Setup and authentication
 
-Start the API and worker as described in the [README](../README.md#run-the-project). Both processes must use the same data directory. A stopped worker leaves requests queued; the API does not execute scans itself. Basic web jobs do not require GitHub credentials or external scanner installations. Repository jobs require the configured GitHub App and repository scanners.
+Start the API and worker as described in the [running guide](RUNNING.md#run-the-project). Both processes must use the same data directory. A stopped worker leaves requests queued; the API does not execute scans itself. Basic web jobs do not require GitHub credentials or external scanner installations. Repository jobs require the configured GitHub App and repository scanners.
 
 The local base URL is `http://127.0.0.1:8000`. Two mutually exclusive authentication modes are supported. Without OAuth configuration, every `/api/` route requires `Authorization: Bearer <operator-token>` and accesses only the operator's history. With GitHub user login configured, these routes require an HttpOnly session cookie; the operator token cannot bypass login. History, reports, deletion, and active-job deduplication are isolated by the stable GitHub user ID. Repository and website jobs both follow ownership checks. A different owner's report returns `404`. `/health`, `/docs`, `/openapi.json`, and the OAuth start/callback routes are public. Keep execution local; this change does not establish production readiness.
 

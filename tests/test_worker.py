@@ -3,6 +3,8 @@ import socket
 import zipfile
 from pathlib import Path
 
+import pytest
+
 from cybercheck.config import Settings
 from cybercheck.scanners import run_command
 from cybercheck.store import Store
@@ -80,4 +82,53 @@ def test_repository_worker_keeps_code_findings_when_dependency_output_is_invalid
     assert "synthetic-private-source" not in json.dumps(report)
     assert any("without full data-flow analysis" in item for item in report["limitations"])
     assert any("Assignment aliases" in item for item in report["limitations"])
+    assert any("SSLContext protocol settings" in item for item in report["limitations"])
     assert not list(tmp_path.glob("analysis-*"))
+
+
+@pytest.mark.parametrize("missing_file", [False, True])
+def test_repository_report_includes_flask_findings_and_coverage(tmp_path, monkeypatch, missing_file):
+    class Repository:
+        def download(self, analysis, destination):
+            with zipfile.ZipFile(destination, "w") as archive:
+                archive.writestr("project/app.py", "from flask import Flask\n")
+                archive.writestr("project/settings.py", "\n")
+                archive.writestr("project/.semgrepignore", "*.py\n")
+
+    def command(args, cwd, timeout):
+        if "bandit" in args:
+            return run_command(args, cwd, timeout)
+        tool = Path(args[0]).name
+        if "--version" in args or "version" in args:
+            return 0, {"osv-scanner": b"2.7.1", "betterleaks": b"1.10.1", "semgrep": b"1.187.0"}[tool]
+        if tool == "betterleaks":
+            (cwd / "secrets.json").write_text("[]")
+            return 0, b""
+        if tool == "osv-scanner":
+            return 0, b'{"results": []}'
+        assert "--metrics=off" in args and "--disable-nosem" in args
+        rules = Path(args[args.index("--config") + 1])
+        assert rules.is_file() and not rules.is_relative_to(cwd)
+        app, settings = args[-2:]
+        assert Path(app).name == "app.py" and Path(settings).name == "settings.py"
+        return 0, json.dumps({
+            "paths": {"scanned": [app] if missing_file else [app, settings]},
+            "errors": [],
+            "results": [{"check_id": "flask-session-cookie-secure-disabled", "path": app,
+                         "start": {"line": 1}, "extra": {"lines": "synthetic-private-source"}}],
+        }).encode()
+
+    monkeypatch.setattr("cybercheck.scanners.run_command", command)
+    store = Store(tmp_path)
+    job, _ = store.create(123, "team/project", "a" * 40, "main", True)
+    settings = Settings(api_token="x" * 40, data_dir=tmp_path, semgrep_bin="semgrep")
+    process(store.claim(), store, Repository(), settings)
+    report = store.get(job["id"])
+    assert report["status"] == ("partial" if missing_file else "completed")
+    assert report["checks"][-1]["tool"] == "semgrep"
+    assert report["checks"][-1]["status"] == report["status"]
+    match = report["findings"][0]
+    assert match["tool"] == "semgrep" and (match["path"], match["line"]) == ("app.py", 1)
+    assert match["evidence"] == {"framework": "Flask", "setting": "SESSION_COOKIE_SECURE", "observed": False}
+    assert "synthetic-private-source" not in json.dumps(report)
+    assert any("effective settings" in item for item in report["limitations"])

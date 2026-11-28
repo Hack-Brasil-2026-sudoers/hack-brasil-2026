@@ -5,3 +5,4 @@ PyJWT[crypto]>=2.10,<3
 cryptography>=44,<51
 python-dotenv>=1,<2
 bandit>=1.8,<2
+packaging>=23.2
