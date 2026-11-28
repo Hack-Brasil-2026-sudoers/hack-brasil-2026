@@ -26,7 +26,7 @@ const findings = [
   makeFinding('Potentially exposed credential', 'exposed_secret', 'review', 'app/config.py', 9, 'demo-token', 'If this were a real credential, confirm exposure, revoke or rotate it, and remove it from source control. Do not test it against its provider.', { rule: 'demo-token', secret: '[REDACTED]', validated: false }),
   makeFinding('Debug mode needs review', 'insecure_configuration', 'review', 'app/server.py', 73, 'B201', 'Check whether this configuration is used in production. Disable debug mode before deployment.', { rule: 'B201' }),
 ];
-export const toolLabel = tool => ({ bandit: 'Bandit', 'osv-scanner': 'OSV-Scanner', betterleaks: 'Betterleaks' })[tool] ?? tool;
+export const toolLabel = tool => ({ bandit: 'Bandit', 'osv-scanner': 'OSV-Scanner', betterleaks: 'Betterleaks', semgrep: 'Semgrep' })[tool] ?? tool;
 const fullChecks = () => [
   { tool: 'bandit', version: '1.9.4', status: 'completed', error: null },
   { tool: 'osv-scanner', version: '2.7.1', status: 'completed', error: null },

@@ -52,7 +52,7 @@ const date = iso => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'num
 const timestamp = iso => `${date(iso)} · ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(iso))} UTC`;
 const targetName = a => a.repository || a.target_url || 'Unknown target';
 const shortSha = a => a.commit_sha?.slice(0, 7) || '—';
-const checkCount = a => a.kind === 'web' ? a.checks.length : 3;
+const checkCount = a => a.kind === 'web' ? a.checks.length : Math.max(3, a.checks.length);
 const repositoryName = name => { const [owner, ...parts] = String(name ?? '').split('/'); return `<span class="owner">${e(owner)} / </span>${e(parts.join('/'))}`; };
 const button = (label, href, type = '', symbol = '') => `<a class="button ${type}" href="${e(href)}">${symbol ? icon(symbol) : ''}${e(label)}</a>`;
 const heading = (title, subtitle, actions = '') => `<div class="page-heading"><div><h1>${e(title)}</h1><p>${e(subtitle)}</p></div>${actions ? `<div class="heading-actions">${actions}</div>` : ''}</div>`;
@@ -160,7 +160,7 @@ function overview() {
 
 function repoOptions() {
   const list = state.repositories.filter(repo => repo.full_name.toLowerCase().includes(state.search.toLowerCase()));
-  return list.length ? list.map(repo => `<button class="repo-option" type="button" data-repository="${repo.id}" aria-pressed="${state.selectedRepository === repo.id}"><span class="repo-mark">${icon(repo.private ? 'lock' : 'repository')}</span><div class="repo-option-content"><div class="repo-name">${repositoryName(repo.full_name)}</div><div class="repo-meta"><span>Python checks</span><span>${icon('branch')}${e(repo.default_branch)}</span><span class="visibility-label">${repo.private ? 'Private' : 'Public'}</span></div><p class="repo-description">${e(repo.description)}</p></div><span class="selection-mark" aria-hidden="true"></span></button>`).join('') : empty('No repositories match', 'Try another repository name or clear your search.');
+  return list.length ? list.map(repo => `<button class="repo-option" type="button" data-repository="${repo.id}" aria-pressed="${state.selectedRepository === repo.id}"><span class="repo-mark">${icon(repo.private ? 'lock' : 'repository')}</span><div class="repo-option-content"><div class="repo-name">${repositoryName(repo.full_name)}</div><div class="repo-meta"><span>${icon('branch')}${e(repo.default_branch)}</span><span class="visibility-label">${repo.private ? 'Private' : 'Public'}</span></div><p class="repo-description">${e(repo.description)}</p></div><span class="selection-mark" aria-hidden="true"></span></button>`).join('') : empty('No repositories match', 'Try another repository name or clear your search.');
 }
 
 function repositoriesView() {
@@ -176,12 +176,14 @@ function repositoriesView() {
   return heading('Repositories', 'Choose a repository and configure your next analysis.') + installationPicker + `<div class="stack"><div class="repo-layout"><section><div class="toolbar"><label class="search-field">${icon('search')}<input id="repository-search" type="search" placeholder="Search repositories…" aria-label="Search repositories" value="${e(state.search)}"></label></div><div class="panel"><div class="panel-header"><div><h2>Available repositories<span class="section-count">${state.repositories.length}</span></h2><p>${copy("Authorized GitHub installation \u00b7 Read-only access", "Example GitHub installation \u00b7 Read-only access")}</p></div>${icon('repository')}</div><div id="repository-options">${repoOptions()}</div></div></section><section class="panel"><div class="panel-header"><h2>Configure analysis</h2></div><form class="panel-body analysis-form" id="analysis-form"><label class="field">Selected repository<span class="selected-repo-field" id="selected-repository">${icon('repository')}${e(selected.full_name)}</span></label><label class="field" for="reference">Reference <span class="muted">(optional)</span><input id="reference" name="reference" maxlength="200" autocomplete="off" spellcheck="false" placeholder="${e(selected.default_branch)}"><small>A branch, tag, or full commit SHA. Defaults to the selected repository’s default branch.</small></label><label class="checkbox-field"><input type="checkbox" id="authorization" name="authorization" required><span>I own this project or have written authorization.<small>Analyses are limited to repositories you are allowed to assess.</small></span></label><label class="checkbox-field"><input type="checkbox" id="dependency-lookup" name="dependency_lookup"><span>Allow external dependency metadata lookup.<small>${copy("When enabled, dependency names and versions may be sent to vulnerability databases. Project source is not sent for this lookup.", "In a real analysis, dependency names and versions may be sent to vulnerability databases. This demo sends nothing.")}</small></span></label><p id="form-error" class="form-error" role="alert"></p><div class="form-actions"><button class="button" id="start-analysis" type="submit" disabled>${icon('analysis')}Start analysis</button><a class="button ghost" href="#overview">Cancel</a></div><p class="subtle-note">${copy("The worker downloads the selected revision temporarily and removes source files after execution.", "No repository is downloaded and no scanner runs. This preview demonstrates the intended workflow.")}</p></form></section></div>${notice(copy('Authorized access', 'A controlled workspace'), copy('Repository access is checked again when the worker downloads the commit.', 'These example repositories are fictional. No GitHub account is accessed.'))}</div>`;
 }
 
-const toolDescriptions = { bandit: ['Code analysis', 'Python source security', 'code'], 'osv-scanner': ['Dependency analysis', 'Known dependency vulnerabilities', 'package'], betterleaks: ['Secrets & configuration', 'Potentially exposed credentials', 'key'] };
+const toolDescriptions = { bandit: ['Code analysis', 'Python source security', 'code'], 'osv-scanner': ['Dependency analysis', 'Known dependency vulnerabilities', 'package'], betterleaks: ['Secrets & configuration', 'Potentially exposed credentials', 'key'], semgrep: ['Flask configuration', 'Session cookie settings', 'shield'] };
 function checks(a) {
   if (a.kind === 'web') return `<ul class="checks-list">${a.checks.map(c => `<li class="check-row"><span class="check-icon">${icon('info')}</span><div class="check-copy"><strong>${e(titleCase(c.check || c.tool || 'Website check'))}</strong><p>${e(c.error || c.note || c.url || '')}</p></div>${status(c.status)}</li>`).join('')}</ul>`;
-  return `<ul class="checks-list">${Object.entries(toolDescriptions).map(([tool, [title, description, symbol]]) => {
+  const tools = Object.entries(toolDescriptions).filter(([tool]) => tool !== 'semgrep' || a.checks.some(c => c.tool === tool));
+  return `<ul class="checks-list">${tools.map(([tool, [title, description, symbol]]) => {
     const c = a.checks.find(c => c.tool === tool) ?? { tool, status: ['queued', 'running'].includes(a.status) ? 'queued' : 'skipped', version: null, error: ['queued', 'running'].includes(a.status) ? null : 'This check was not reported by the worker.' };
-    return `<li class="check-row"><span class="check-icon ${e(c.status)}">${icon(c.status === 'completed' ? 'check' : c.status === 'skipped' ? 'pause' : symbol)}</span><div class="check-copy"><strong>${title}</strong><p>${e(toolLabel(tool))}${c.version ? ` ${e(c.version)}` : ''} · ${e(c.error || description)}</p></div>${status(c.status)}</li>`;
+    const context = [c.error, c.note].filter(Boolean).join(' ') || description;
+    return `<li class="check-row"><span class="check-icon ${e(c.status)}">${icon(c.status === 'completed' ? 'check' : c.status === 'skipped' ? 'pause' : symbol)}</span><div class="check-copy"><strong>${title}</strong><p>${e(toolLabel(tool))}${c.version ? ` ${e(c.version)}` : ''} · ${e(context)}</p></div>${status(c.status)}</li>`;
   }).join('')}</ul>`;
 }
 
@@ -224,12 +226,19 @@ function findingView(a, index) {
     unsafe_deserialization: ['A data-loading pattern may be unsafe for untrusted input.', 'Some deserialization functions can create objects or execute behavior while loading data. Review the input source and accepted format before assessing exposure.'],
     unsafe_execution: ['A pattern that evaluates text as executable code was reported.', 'If the evaluated text can be influenced by an untrusted source, unexpected operations may run. Review the actual data flow.'],
   };
-  const [problem, impact] = details[f.category] ?? ['A potentially unsafe pattern was reported.', 'Investigate the evidence and deployment context before deciding the impact.'];
+  const flaskSetting = f.tool === 'semgrep' ? f.evidence.setting : null;
+  const flaskImpact = {
+    SESSION_COOKIE_SECURE: 'If this setting is active in production, a browser may send the session cookie over an unencrypted connection.',
+    SESSION_COOKIE_HTTPONLY: 'If this setting is active in production, scripts running on the page can read the session cookie.',
+  };
+  const [problem, impact] = flaskSetting
+    ? [`Flask sets ${flaskSetting} to False in this file. Check the effective production configuration.`, flaskImpact[flaskSetting]]
+    : details[f.category] ?? ['A potentially unsafe pattern was reported.', 'Investigate the evidence and deployment context before deciding the impact.'];
   const reference = `CC-${String(index + 14).padStart(3, '0')}`;
-  const evidence = a.kind === 'web' ? JSON.stringify(f.evidence, null, 2) : f.evidence.secret
+  const evidence = flaskSetting ? `${flaskSetting} = False` : a.kind === 'web' ? JSON.stringify(f.evidence, null, 2) : f.evidence.secret
     ? 'Credential value: [REDACTED]. It has not been validated against a provider.'
     : f.evidence.package
-      ? `Package: ${f.evidence.package} ${f.evidence.version}. Advisory: ${f.evidence.advisory}. Fixed versions: ${(f.evidence.fixed_versions || []).length ? f.evidence.fixed_versions.join(', ') : 'none provided'}.`
+      ? `Package: ${f.evidence.package} ${f.evidence.version}${f.evidence.ecosystem ? ` (${f.evidence.ecosystem})` : ''}. Advisory: ${f.evidence.advisory}. Fixed versions: ${(f.evidence.fixed_versions || []).length ? f.evidence.fixed_versions.join(', ') : 'none provided'}.`
       : `Rule ${f.rule_id}${f.evidence.cwe ? ` · CWE-${f.evidence.cwe}` : ''}. Review the file and input context; exposure has not been confirmed.`;
   return `<a class="back-link" href="${reportLink(a.id)}">${icon('back')}Back to analysis report</a>`
     + heading(f.title, `${CATEGORY_LABELS[categoryGroup(f.category)]} · Potential issue`)

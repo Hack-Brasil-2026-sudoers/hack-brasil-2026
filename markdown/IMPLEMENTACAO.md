@@ -98,7 +98,7 @@ Report changes, validation results, and limitations. Do not commit or push.
 
 ## Verification and handoff
 
-Use the setup commands in the [README](../README.md). Run tests from the repository root:
+Use the setup commands in the [running guide](RUNNING.md). Run tests from the repository root:
 
 ```bash
 .venv/bin/python -m pytest -q
@@ -151,9 +151,9 @@ Local credentials and results remain in `.env`/`.data`, ignored by Git. The priv
 
 ## Confirmed requirements
 
-The heavier web tools selected by the user are ZAP and testssl.sh. `web_tools.py` normalizes their results and runs them only against the generated `tests/fixtures/web_lab_site.py` inside a verified internal Podman network, with digest-pinned images in `web-tools.lock.json`. `scripts/install_web_tools.py` installs these images separately. `tests/test_web_tools.py` covers the adapter/lifecycle behavior; it does not replace a real-tool run. The `web-lab` command uses ZAP's passive baseline and selected testssl.sh TLS checks, with no persistent raw report output. Arbitrary targets and active injection scans are not yet integrated. See [README](../README.md#zap-and-testsslsh-laboratory).
+The heavier web tools selected by the user are ZAP and testssl.sh. `web_tools.py` normalizes their results and runs them only against the generated `tests/fixtures/web_lab_site.py` inside a verified internal Podman network, with digest-pinned images in `web-tools.lock.json`. `scripts/install_web_tools.py` installs these images separately. `tests/test_web_tools.py` covers the adapter/lifecycle behavior; it does not replace a real-tool run. The `web-lab` command uses ZAP's passive baseline and selected testssl.sh TLS checks, with no persistent raw report output. Arbitrary targets and active injection scans are not yet integrated. See [running guide](RUNNING.md#zap-and-testsslsh-laboratory).
 
-Scope update on November 18, 2026: the user requested starting website analysis now, with a terminal interface first and API integration later. `cybercheck/web.py` and `tests/test_web.py` implement the first conservative checks; `__main__.py` exposes the `web` command before loading repository credentials. See [README usage](../README.md#analyze-an-authorized-website). Existing repository/API contracts remain unchanged. Website results identify the URL, timestamps, observations, coverage, and limitations; a commit SHA is applicable to repository analyses, not live website responses.
+Scope update on November 18, 2026: the user requested starting website analysis now, with a terminal interface first and API integration later. `cybercheck/web.py` and `tests/test_web.py` implement the first conservative checks; `__main__.py` exposes the `web` command before loading repository credentials. See [running guide](RUNNING.md#analyze-an-authorized-website). Existing repository/API contracts remain unchanged. Website results identify the URL, timestamps, observations, coverage, and limitations; a commit SHA is applicable to repository analyses, not live website responses.
 
 - Serve independent developers and small teams.
 - Start with internal repository analysis.
