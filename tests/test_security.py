@@ -13,6 +13,33 @@ from cybercheck.store import QueueFull, Store
 from scripts.install_scanners import install
 
 
+def test_worker_settings_discover_semgrep_and_respect_explicit_override(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CYBERCHECK_API_TOKEN", "x" * 40)
+    monkeypatch.setenv("SEMGREP_BIN", "")
+    monkeypatch.setenv("PATH", str(tmp_path))
+    interpreter_dir = tmp_path / "venv" / "bin"
+    interpreter_dir.mkdir(parents=True)
+    monkeypatch.setattr(sys, "executable", str(interpreter_dir / "python"))
+    assert Settings.from_env().semgrep_bin == ""
+
+    path_bin = tmp_path / "semgrep"
+    path_bin.touch(mode=0o755)
+    assert Settings.from_env().semgrep_bin == str(path_bin)
+
+    venv_bin = interpreter_dir / "semgrep"
+    venv_bin.touch(mode=0o755)
+    assert Settings.from_env().semgrep_bin == str(venv_bin)
+
+    bundled_bin = tmp_path / ".tools" / "semgrep-venv" / "bin" / "semgrep"
+    bundled_bin.parent.mkdir(parents=True)
+    bundled_bin.touch(mode=0o755)
+    assert Settings.from_env().semgrep_bin == str(bundled_bin)
+
+    monkeypatch.setenv("SEMGREP_BIN", "/custom/semgrep")
+    assert Settings.from_env().semgrep_bin == "/custom/semgrep"
+
+
 def test_scanner_does_not_inherit_credentials(tmp_path, monkeypatch):
     monkeypatch.setenv("GITHUB_TOKEN", "synthetic-do-not-inherit")
     monkeypatch.setenv("BETTERLEAKS_CONFIG_TOML", "unsafe-config")

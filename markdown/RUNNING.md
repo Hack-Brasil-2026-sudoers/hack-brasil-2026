@@ -62,6 +62,8 @@ A `package.json` with dependency declarations and no recognized lockfile produce
 
 CyberCheck uses the Semgrep Community Edition engine with four local MIT-licensed rule files passed explicitly on the command line. See [Semgrep licensing and rule provenance](../THIRD_PARTY_NOTICES.md#repository-analysis).
 
+The [Railpack build](../railpack.json) installs Semgrep in `.tools/semgrep-venv` to keep its dependencies separate from the API. The worker looks there, next to its Python interpreter, and on `PATH`. An explicit `SEMGREP_BIN` takes precedence. After deploying the updated worker, run a new repository analysis to verify the Semgrep check in the report.
+
 Install the tested version of Semgrep Community Edition in a separate environment:
 
 ```bash
@@ -69,7 +71,7 @@ python3 -m venv .tools/semgrep-venv
 .tools/semgrep-venv/bin/python -m pip install 'semgrep==1.187.0'
 ```
 
-Set `SEMGREP_BIN` in `.env` to the absolute path of `.tools/semgrep-venv/bin/semgrep` and restart the worker. New repository reports include a **Framework and runtime configuration** check. Two local Flask rules flag explicit `SESSION_COOKIE_SECURE = False` and `SESSION_COOKIE_HTTPONLY = False` assignments or keyword updates on locally constructed apps. Reports include the setting, file, line, and guidance. Rules run locally with metrics and version checks disabled. Confirm the effective production configuration, which may load overrides or use a different app factory. Leave `SEMGREP_BIN` empty for the standard three checks.
+Restart the worker after installation. New repository reports include a **Framework and runtime configuration** check. Two local Flask rules flag explicit `SESSION_COOKIE_SECURE = False` and `SESSION_COOKIE_HTTPONLY = False` assignments or keyword updates on locally constructed apps. Reports include the setting, file, line, and guidance. Rules run locally with metrics and version checks disabled. Confirm the effective production configuration, which may load overrides or use a different app factory.
 
 ### Node.js code coverage
 
