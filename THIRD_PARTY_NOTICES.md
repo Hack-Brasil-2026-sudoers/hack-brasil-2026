@@ -1,6 +1,8 @@
 # Third-party notices
 
-The [MIT license](LICENSE) covers the CyberCheck prototype's original code. The components below retain their upstream licenses. The CyberCheck name and logo are outside the MIT grant.
+The [MIT license](LICENSE) covers the CyberCheck prototype's original code. The components below retain their upstream licenses.
+
+Davi Braz provided the CyberCheck logo and confirmed its use in this project. See the [logo kit](demo-front/assets/brand/LEIA-ME.txt).
 
 ## Repository analysis
 

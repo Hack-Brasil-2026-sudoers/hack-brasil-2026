@@ -28,4 +28,4 @@ The first version checks common risks in Python code and selected TLS and sessio
 
 ## License
 
-The CyberCheck prototype's original source code is available under the [MIT License](LICENSE). Third-party components retain their own licenses. The license grant excludes the CyberCheck name and logo. See [third-party notices](THIRD_PARTY_NOTICES.md).
+The CyberCheck prototype's original source code is available under the [MIT License](LICENSE). See the [third-party notices](THIRD_PARTY_NOTICES.md) for component licenses and logo attribution.

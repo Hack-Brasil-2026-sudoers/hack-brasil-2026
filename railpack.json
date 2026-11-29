@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.railpack.com",
+  "steps": {
+    "semgrep": {
+      "inputs": [{ "step": "build" }],
+      "commands": [
+        "python -m venv .tools/semgrep-venv",
+        ".tools/semgrep-venv/bin/python -m pip install semgrep==1.187.0"
+      ]
+    }
+  },
+  "deploy": {
+    "inputs": [
+      "...",
+      { "step": "semgrep", "include": [".tools/semgrep-venv"] }
+    ]
+  }
+}

@@ -1,4 +1,6 @@
 import os
+import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -54,7 +56,13 @@ class Settings:
             private_key_path=os.getenv("GITHUB_PRIVATE_KEY_PATH", ""),
             osv_bin=os.getenv("OSV_SCANNER_BIN", "osv-scanner"),
             betterleaks_bin=os.getenv("BETTERLEAKS_BIN", "betterleaks"),
-            semgrep_bin=os.getenv("SEMGREP_BIN", ""),
+            semgrep_bin=(
+                os.getenv("SEMGREP_BIN")
+                or shutil.which(str(Path(".tools/semgrep-venv/bin/semgrep").resolve()))
+                or shutil.which(str(Path(sys.executable).with_name("semgrep")))
+                or shutil.which("semgrep")
+                or ""
+            ),
             scanner_timeout=int(os.getenv("CYBERCHECK_SCANNER_TIMEOUT", "120")),
             cors_origins=tuple(filter(None, (v.strip() for v in os.getenv(
                 "CYBERCHECK_CORS_ORIGINS", ""
