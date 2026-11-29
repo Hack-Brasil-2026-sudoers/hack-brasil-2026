@@ -4,7 +4,7 @@ Contract version: **0.3.0**, November 19, 2026. Implemented by `cybercheck/api.p
 
 ## Setup and authentication
 
-Start the API and worker as described in the [README](../README.md#run-the-project). Both processes must use the same data directory. A stopped worker leaves requests queued; the API does not execute scans itself. Basic web jobs do not require GitHub credentials or external scanner installations. Repository jobs require the configured GitHub App and repository scanners.
+Start the API and worker as described in the [running guide](RUNNING.md#run-the-project). Both processes must use the same data directory. A stopped worker leaves requests queued; the API does not execute scans itself. Basic web jobs do not require GitHub credentials or external scanner installations. Repository jobs require the configured GitHub App and repository scanners.
 
 The local base URL is `http://127.0.0.1:8000`. Two mutually exclusive authentication modes are supported. Without OAuth configuration, every `/api/` route requires `Authorization: Bearer <operator-token>` and accesses only the operator's history. With GitHub user login configured, these routes require an HttpOnly session cookie; the operator token cannot bypass login. History, reports, deletion, and active-job deduplication are isolated by the stable GitHub user ID. Repository and website jobs both follow ownership checks. A different owner's report returns `404`. `/health`, `/docs`, `/openapi.json`, and the OAuth start/callback routes are public. Keep execution local; this change does not establish production readiness.
 
@@ -168,7 +168,7 @@ Sort priorities in this order: `critical`, `high`, `medium`, `low`, `review`. Co
 
 Current categories include `sql_injection`, `command_injection`, `unsafe_execution`, `unsafe_deserialization`, `insecure_configuration`, `exposed_secret`, `vulnerable_dependency`, `web_transport`, `web_headers`, and `web_cookies`. Render an understandable fallback for new categories, rule IDs, and evidence keys. Evidence is a JSON object whose fields depend on the tool; do not assume a fixed shape or render strings as HTML.
 
-`analysis.checks` reports coverage. Each entry has `status` (`completed`, `partial`, `failed`, or `skipped`) and identifies either a repository `tool` or a web `check`. Optional fields are `version`, `url`, `error`, and `note`; fields not applicable may be null. Show skipped/failed checks and their explanations independently of findings.
+`analysis.checks` reports coverage. Each entry has `status` (`completed`, `partial`, `failed`, `skipped`, or `not_applicable`) and identifies either a repository `tool` or a web `check`. Optional fields are `version`, `url`, `error`, and `note`; fields not applicable may be null. A check marked `not_applicable` did not have relevant files and does not count toward incomplete coverage. Show skipped, failed, and inapplicable checks and their explanations independently of findings.
 
 Web `analysis.requests` contains only observed response metadata: `url`, `status_code`, and nullable `tls` (`certificate_verified`, `version`). `analysis.limitations` lists scope restrictions. The API retains neither response bodies nor raw cookie values. Basic checks make unauthenticated GET requests, do not crawl or submit forms, and do not inject payloads. **ZAP and testssl.sh remain laboratory-only CLI tools and are not exposed through this API.**
 

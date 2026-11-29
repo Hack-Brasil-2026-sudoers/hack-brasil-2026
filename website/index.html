@@ -3,116 +3,138 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0c101a">
     <title>CyberCheck · Sudoers · Hack Brasil 2026</title>
-    <meta name="description" content="CyberCheck: a proposal to help independent developers and small teams find security issues and understand what to fix first.">
+    <meta name="description" content="CyberCheck helps independent developers and small teams find security issues and decide what to fix first.">
+    <link rel="icon" href="./assets/brand/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="./assets/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
-    <main>
-      <header class="hero">
-        <p class="event">Sudoers · Hack Brasil 2026 · Cybersecurity</p>
-        <h1>CyberCheck<span class="cursor" aria-hidden="true">_</span></h1>
-        <p class="intro">Helps independent developers and small teams find security issues in their projects and understand what to fix first.</p>
-        <p class="status">Proposal under development</p>
-      </header>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#top" aria-label="CyberCheck home">
+          <img src="./assets/brand/logo-horizontal.svg" width="1478" height="298" alt="CyberCheck">
+        </a>
+        <nav aria-label="Site navigation">
+          <a href="#objetivo">How it works</a>
+          <a href="#mvp">Coverage</a>
+          <a href="#integrantes">Team</a>
+          <a href="https://github.com/Hack-Brasil-2026-sudoers/hack-brasil-2026">GitHub</a>
+        </nav>
+      </div>
+    </header>
 
-      <section class="participants" aria-labelledby="integrantes">
-          <h2 id="integrantes">Participants</h2>
-          <p class="section-note">Sudoers team. Participant details to be completed.</p>
-          <ul class="roster">
-            <li class="member">
-              <h3>Pedro Lemos</h3>
-              <ul class="contacts" aria-label="Contact details for Pedro Lemos">
-                <li><a href="https://github.com/PPedroLemos">GitHub</a></li>
-                <li><a href="https://www.linkedin.com/in/pedro-ant%C3%B4nio-alencar-lemos-909974385/">LinkedIn</a></li>
-              </ul>
-            </li>
-            <li class="member">
-              <h3>Davi Braz</h3>
-              <ul class="contacts" aria-label="Contact details for Davi Braz">
-                <li><a href="https://github.com/davibbraz">GitHub</a></li>
-                <li><span>LinkedIn <small>to be completed</small></span></li>
-              </ul>
-            </li>
-            <li class="member">
-              <h3>Wesley Daniel Guimaraes Batista Filho</h3>
-              <ul class="contacts" aria-label="Contact details for Wesley">
-                <li><a href="https://github.com/delzingbf">GitHub</a></li>
-                <li><span>LinkedIn <small>to be completed</small></span></li>
-              </ul>
-            </li>
-            <li class="member">
-              <h3>@joao-paranagua</h3>
-              <ul class="contacts" aria-label="Contact details for joao-paranagua">
-                <li><a href="https://github.com/joao-paranagua">GitHub</a></li>
-                <li><span>LinkedIn <small>to be completed</small></span></li>
-              </ul>
-            </li>
-          </ul>
+    <main class="wrap" id="top">
+      <section class="hero" aria-labelledby="title">
+        <div class="hero-copy">
+          <p class="event">Hack Brasil 2026 · Cybersecurity</p>
+          <h1 id="title">Find security issues.<br>Know what to fix first.</h1>
+          <p class="intro">CyberCheck helps independent developers and small teams review the security of the projects they maintain.</p>
+          <a class="button" href="#objetivo">See how it works</a>
+        </div>
+
+        <aside class="report" aria-labelledby="report-title">
+          <header class="report-header">
+            <h2 id="report-title">Example finding</h2>
+            <span class="priority">High priority</span>
+          </header>
+          <div class="report-body">
+            <h3>A library has a known security issue</h3>
+            <dl>
+              <div>
+                <dt>Evidence</dt>
+                <dd>The version in your project matches a published advisory.</dd>
+              </div>
+              <div>
+                <dt>Suggested next step</dt>
+                <dd>Check the recommended update and test your project after upgrading.</dd>
+              </div>
+            </dl>
+          </div>
+        </aside>
       </section>
 
-      <div class="proposal">
-        <section class="content-section" aria-labelledby="problema">
-          <h2 id="problema">Problem to solve</h2>
-          <div class="copy">
-            <p>Independent developers and small teams need to secure the systems they build, even without dedicated security specialists. Beyond finding potential code vulnerabilities, they need to check the libraries they use, exposed credentials, and configurations that could put their projects at risk.</p>
-            <p>The challenge we want to address is turning these checks into practical decisions: where the problem is, what impact it could have, what needs attention first, and how to start fixing it. An isolated technical alert can require investigation and security knowledge that a developer may not yet have.</p>
-            <p>There is also the risk of relying on a discontinued library or one whose repository has been archived. In those cases, upgrading the version may not be enough: the developer needs to assess possible replacements and understand the changes required.</p>
-          </div>
-        </section>
+      <section class="section explanation" aria-labelledby="problema">
+        <h2 id="problema">Why we built CyberCheck</h2>
+        <div>
+          <p>AI tools can help a small team turn an idea into working software faster. Before a release, the team still needs time to review the code, check the libraries it relies on, and make sure no credentials were left in the project.</p>
+          <p>Imagine three alerts arrive just before a release. One mentions a vulnerable library, another flags a possible exposed credential, and a third points to a line of code. Each needs a different response. We built CyberCheck to give developers enough context to decide which one to tackle first.</p>
+        </div>
+      </section>
 
-        <section class="content-section" aria-labelledby="publico">
-          <h2 id="publico">Target audience</h2>
-          <div class="copy">
-            <p>Independent developers and small teams maintaining their own or their clients' projects who want to incorporate security checks into development. The initial focus will be Python projects, without limiting the proposal to websites or web applications.</p>
-          </div>
-        </section>
+      <section class="section explanation" aria-labelledby="publico">
+        <h2 id="publico">Who it’s for</h2>
+        <div>
+          <p><strong>Independent developers</strong> who maintain side projects, freelance work, or tools they’ve built for clients and want a security review they can act on themselves.</p>
+          <p><strong>Small teams</strong> where the people writing and shipping the code also handle security. A shared report gives the team a place to review findings and agree on what needs attention before release.</p>
+        </div>
+      </section>
 
-        <section class="content-section" aria-labelledby="objetivo">
-          <h2 id="objetivo">Objective and proposed solution</h2>
-          <div class="copy">
-            <p>CyberCheck aims to present security issues clearly, grouped by type and ordered by priority, with evidence and suggested actions. Its objective is to help developers understand identified risks and make remediation decisions more independently.</p>
-            <p>Users will be able to connect GitHub, authorize the repositories they want assessed, and start an analysis. Each issue will include its location where applicable, potential impact, and remediation guidance. Results will identify the code revision and analysis date, allowing users to follow up with new assessments after making changes.</p>
-          </div>
-        </section>
+      <section class="section explanation" aria-labelledby="objetivo">
+        <h2 id="objetivo">How it works</h2>
+        <ol class="steps">
+          <li>
+            <h3>Choose a repository</h3>
+            <p>Connect your GitHub account and select a project you own or have written permission to assess.</p>
+          </li>
+          <li>
+            <h3>Review the findings</h3>
+            <p>See which issues need attention first, where they were found, and what you can do next. Each finding explains what triggered it so you can decide whether it matters in your project.</p>
+          </li>
+          <li>
+            <h3>Check your changes</h3>
+            <p>After making a fix, run another analysis and compare the reports. Each one records the version that was reviewed.</p>
+          </li>
+        </ol>
+      </section>
 
-        <section class="content-section" aria-labelledby="mvp">
-          <h2 id="mvp">Initial version</h2>
-          <div class="copy">
-            <p>The MVP will cover three areas:</p>
-            <ul class="scope">
-              <li><strong>Code:</strong> look for potential vulnerabilities such as SQL and command injection, unsafe code execution, and unsafe data loading.</li>
-              <li><strong>Dependencies:</strong> identify versions with known vulnerabilities, discontinuation notices, and archived repositories, suggesting upgrades or possible alternatives when needed.</li>
-              <li><strong>Secrets and configuration:</strong> look for exposed credentials and potentially insecure settings.</li>
-            </ul>
-            <p>The deliverable will focus on exposing issues and guiding action. Each finding will include evidence and explicit uncertainty to distinguish a suspected issue from a confirmed vulnerability. The absence of alerts will not be presented as a security guarantee.</p>
-          </div>
-        </section>
+      <section class="section" aria-labelledby="mvp">
+        <h2 id="mvp">What the MVP covers</h2>
+        <p class="section-intro">The first version focuses on Python projects on GitHub. It also checks npm dependencies and selected Node.js security settings in JavaScript and TypeScript.</p>
+        <ul class="coverage">
+          <li><h3>Code</h3><p>Points out common risks in Python and reviews selected certificate and session cookie settings in Node.js projects.</p></li>
+          <li><h3>Dependencies</h3><p>Flags library versions with known security issues and shows a corrected version when one is available.</p></li>
+          <li><h3>Credentials and settings</h3><p>Looks for signs that a credential was left in the project or a setting needs to be reviewed before deployment.</p></li>
+        </ul>
+        <p class="coverage-note" id="responsabilidade">Reports show which checks ran and where coverage was incomplete. Review each finding in the context of your project.</p>
+      </section>
 
-        <section class="content-section" aria-labelledby="impacto">
-          <h2 id="impacto">Expected impact</h2>
-          <div class="copy">
-            <p>We want to make alerts easier to interpret and help developers decide where to start, bringing security checks into the everyday work of small development teams. The proposal's usefulness will be assessed through the clarity of results, the relevance of guidance, and its ability to support fixes in analyzed projects.</p>
-          </div>
-        </section>
+      <section class="section explanation" aria-labelledby="futuro">
+        <h2 id="futuro">Where we can go next</h2>
+        <div>
+          <p>We want to expand the checks available for JavaScript and TypeScript and support more programming languages.</p>
+          <p>We’ve also started exploring basic checks for published websites, for teams that prefer to keep their code private. A website review can only assess what’s visible from the outside, so it covers a smaller part of the project.</p>
+        </div>
+      </section>
 
-        <section class="content-section" aria-labelledby="futuro">
-          <h2 id="futuro">Future development</h2>
-          <div class="copy">
-            <p>After validating the initial assessment, we intend to explore monitoring new security advisories and notifying the owners of potentially affected projects. This is outside the first version.</p>
-          </div>
-        </section>
-
-        <section class="content-section" aria-labelledby="responsabilidade">
-          <h2 id="responsabilidade">Responsible use</h2>
-          <div class="copy">
-            <p>The proposal has a defensive purpose. Analyses and demonstrations will use projects we own or have written authorization to assess, without exposing real third-party personal data. Access will be limited to repositories authorized by the user.</p>
-          </div>
-        </section>
-      </div>
+      <section class="section" aria-labelledby="integrantes">
+        <h2 id="integrantes">The Sudoers team</h2>
+        <ul class="roster">
+          <li>
+            <h3>Pedro Lemos</h3>
+            <a href="https://github.com/PPedroLemos" aria-label="Pedro Lemos on GitHub">GitHub</a>
+            <a href="https://www.linkedin.com/in/pedro-ant%C3%B4nio-alencar-lemos-909974385/" aria-label="Pedro Lemos on LinkedIn">LinkedIn</a>
+          </li>
+          <li>
+            <h3>Davi Braz</h3>
+            <a href="https://github.com/davibbraz" aria-label="Davi Braz on GitHub">GitHub</a>
+          </li>
+          <li>
+            <h3>João Pedro</h3>
+            <a href="https://github.com/joao-paranagua" aria-label="João Pedro on GitHub">GitHub</a>
+          </li>
+          <li>
+            <h3>Wesley Daniel</h3>
+            <a href="https://github.com/delzingbf" aria-label="Wesley Daniel on GitHub">GitHub</a>
+            <a href="https://www.linkedin.com/in/wesleydanielfilho" aria-label="Wesley Daniel on LinkedIn">LinkedIn</a>
+          </li>
+        </ul>
+      </section>
 
       <footer>
-        <a href="https://github.com/Hack-Brasil-2026-sudoers/hack-brasil-2026/issues">Contact the team on GitHub</a>
+        <span>CyberCheck · Hack Brasil 2026</span>
+        <a href="https://github.com/Hack-Brasil-2026-sudoers/hack-brasil-2026/issues">Contact the team</a>
       </footer>
     </main>
   </body>

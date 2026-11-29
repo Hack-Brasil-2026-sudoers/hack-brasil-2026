@@ -59,15 +59,19 @@ DAVI supplied the original SVG kit in `assets/brand/`. The demo and identity stu
 
 ## Verification
 
-With Node.js 22 or later, run the demo-service tests from the repository root:
+With Node.js 22 or later, run the frontend tests from the repository root:
 
 ```bash
-node --test demo-front/tests/demo-service.test.mjs
+node --test demo-front/tests/*.test.mjs
 ```
 
 These tests verify simulated lifecycle, authorization validation, coverage, fixture consistency, and deletion/reset behavior. They do not test the real backend, GitHub, or scanner accuracy. Rendering and DOM-emulated interaction checks are separate evidence; they are not full real-browser keyboard or assistive-technology validation.
 
 ## Consolidated integration
+
+Open `http://127.0.0.1:8000/app/` to see the introduction and supported languages. Select **Continue**, then choose an **Example repository** or select **Connect GitHub**. Signed-in users go directly to the repository picker. Select **Exit example** in the banner to return to the main app.
+
+Use the language selector to switch between English and Brazilian Portuguese. The browser remembers your choice. Text supplied by external services or older reports can appear in its original language.
 
 Open `http://127.0.0.1:8000/app/#integrations` for GitHub login, installation selection and sign-out. The frontend uses the main API contracts (`/auth/me`, `/api/github/installations`, repository pagination by installation and CSRF-protected writes). The previous local bearer-token form is not an alternate login path when OAuth is enabled.
 

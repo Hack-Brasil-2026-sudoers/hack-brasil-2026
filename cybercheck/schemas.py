@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 
 AnalysisStatus = Literal["queued", "running", "completed", "partial", "failed"]
-CheckStatus = Literal["completed", "partial", "failed", "skipped"]
+CheckStatus = Literal["completed", "partial", "failed", "skipped", "not_applicable"]
 Priority = Literal["critical", "high", "medium", "low", "review"]
 
 

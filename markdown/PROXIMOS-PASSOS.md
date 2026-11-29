@@ -33,11 +33,11 @@ The user selected ZAP and testssl.sh. Their first integration is the `web-lab` c
 - [ ] Extend arbitrary authorized target support only after enforcing egress scope for every scanner request; initial DNS validation alone is insufficient for third-party crawlers.
 - [ ] Agree on active-test policies, request limits, and explicit authorization before enabling injection tests.
 
-Commands and current validation limits: [README](../README.md#zap-and-testsslsh-laboratory).
+Commands and current validation limits: [running guide](RUNNING.md#zap-and-testsslsh-laboratory).
 
 Current API integration verification: 115 automated tests passed on local Python 3.14, with the existing TestClient/httpx deprecation warning. Bandit, `git diff --check`, Markdown file links, and a Betterleaks scan of the candidate files passed. Added tests cover migration, concurrent deduplication, contract compatibility, worker failures, and the real HTTPS end-to-end flow. Native scanner runs are separate evidence from the mocked adapter tests; no real external website was scanned.
 
-Usage and limits: [README](../README.md#analyze-an-authorized-website). Workstream 2 owns `web.py` and its tests; CLI changes are coordinated with workstream 1. The original workstreams remain below.
+Usage and limits: [running guide](RUNNING.md#analyze-an-authorized-website). Workstream 2 owns `web.py` and its tests; CLI changes are coordinated with workstream 1. The original workstreams remain below.
 
 Repository-security changes add required PR tests/security checks, CodeQL, a default-branch Scorecard workflow, Dependabot configuration, and a versioned `main` ruleset. See the [repository-security guide](IMPLEMENTACAO.md#repository-security-and-merge-checks). These workflows protect CyberCheck's source; automatic analysis of customers' projects remains deferred. When changing a required job name, coordinate the corresponding GitHub ruleset update.
 
@@ -78,8 +78,15 @@ These tests do not guarantee the absence of vulnerabilities or validate every ve
 
 - [x] Validate eight selected Bandit patterns with real vulnerable/corrected examples: SQL construction, shell execution, eval, exec, pickle, YAML loading, Flask debug mode, and TLS verification. Assert repository suppression bypass, distinguish absent/failed/partial Python coverage, and preserve other tools' findings when one scanner returns malformed output. A fixed executable without a shell still produces B603; retain it as a potential issue requiring context. This does not complete dependency/secret coverage calibration.
 - [x] Extend real-tool validation to all 14 selected Bandit rules, including marshal, pandas/jsonpickle wrappers, import aliases, SQL formatting variants, shell wrappers, and partial executable paths. Verify safe controls and distinguish rule-specific command recommendations. Persist explicit code-analysis limits in repository reports and demonstrate the missed assignment-alias eval case. General framework and data-flow analysis remain outside the demonstrated coverage.
+- [x] Add Bandit B324, B502, and B507. Native tests verify the findings and corrected examples, including an explicit non-security MD5 control and a missed `SSLContext` protocol selection.
+- [x] Compare Semgrep CE 1.187.0 with Bandit for explicit Flask session cookie configuration. The [local rules](../cybercheck/rules/flask-session-cookie.yaml) and [test fixture](../tests/fixtures/semgrep/flask-session-cookie.py) exercise disabled `Secure` and `HttpOnly` settings, corrected settings, and a non-Flask object. The optional worker check displays findings and coverage in new repository reports. See the [setup and scope](RUNNING.md#optional-flask-configuration-checks).
 - [ ] Validate all planned categories with vulnerable, corrected, and false-positive cases.
-- [ ] Document covered dependency formats and versions; add examples with resolved versions.
+- [x] Validate resolved `uv.lock`, `poetry.lock`, and exact pins in `requirements.txt`. The [dependency check](RUNNING.md#python-dependency-coverage) reports inspected files, preserves findings for confirmed versions, and marks unresolved or unreadable sources as incomplete.
+- [x] Validate npm dependencies from `package-lock.json` and report missing lockfiles. See [npm dependency coverage](RUNNING.md#npm-dependency-coverage).
+- [x] Add two local Semgrep rules for Node.js TLS configuration in JavaScript and TypeScript. Report file coverage by language and verify CommonJS, ES modules, and corrected controls. See [Node.js code coverage](RUNNING.md#nodejs-code-coverage).
+- [x] Add Express session cookie checks for explicit Secure and HttpOnly settings in JavaScript and TypeScript. See [Node.js code coverage](RUNNING.md#nodejs-code-coverage).
+- [x] Add Express checks for credentialed CORS with unrestricted origins and stack traces sent in error responses. See [Node.js code coverage](RUNNING.md#nodejs-code-coverage).
+- [ ] Add examples with resolved dependency versions to the coverage documentation.
 - [x] Verify that invalid OSV-Scanner output or a scanner timeout produces a partial report that preserves Bandit findings, records the failure reason, and removes temporary files.
 - [x] Verify that a worker restart removes temporary files left by an interrupted job, marks that job as failed, and processes the next queued job.
 - [ ] Expand coverage for network failures and additional interruption and cleanup scenarios.

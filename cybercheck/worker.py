@@ -49,15 +49,19 @@ def process(analysis, store: Store, github: GitHub, settings: Settings):
             archive.unlink()
             progress("scanners")
             findings, checks = run_scanners(source, working, settings, analysis["dependency_lookup"])
-            statuses = [c["status"] for c in checks]
+            statuses = [c["status"] for c in checks if c["status"] != "not_applicable"]
             status = "completed" if all(s == "completed" for s in statuses) else (
                 "partial" if any(s in ("completed", "partial") for s in statuses) else "failed")
         # Finalize only after discarding source code and raw outputs.
-        store.finish(analysis["id"], status, findings, checks, limitations=[
+        limitations = [
             "Python code checks use selected Bandit patterns without full data-flow analysis. "
-            "Assignment aliases and dynamically selected calls may be missed. "
+            "Assignment aliases, dynamically selected calls, and some SSLContext protocol settings may be missed. "
             "Findings require input-trust and deployment-context review; no findings does not establish safety.",
-        ])
+        ]
+        if settings.semgrep_bin:
+            limitations.append("Semgrep checks cover selected Flask and Express configuration and Node.js TLS patterns in source files. "
+                               "Configuration loaded elsewhere or overridden at deployment may change the effective settings.")
+        store.finish(analysis["id"], status, findings, checks, limitations=limitations)
         progress(status)
     except ArchiveError as exc:
         logger.warning("analysis=%s stage=%s error=%s", analysis["id"], stage, exc.code)

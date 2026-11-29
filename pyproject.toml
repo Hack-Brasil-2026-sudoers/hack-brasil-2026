@@ -15,6 +15,7 @@ dependencies = [
   "cryptography>=44,<51",
   "python-dotenv>=1,<2",
   "bandit>=1.8,<2",
+  "packaging>=23.2",
 ]
 
 [project.optional-dependencies]
@@ -25,6 +26,9 @@ cybercheck = "cybercheck.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["cybercheck*"]
+
+[tool.setuptools.package-data]
+cybercheck = ["rules/*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
