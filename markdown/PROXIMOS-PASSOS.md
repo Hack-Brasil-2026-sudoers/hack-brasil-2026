@@ -86,7 +86,10 @@ These tests do not guarantee the absence of vulnerabilities or validate every ve
 - [x] Add two local Semgrep rules for Node.js TLS configuration in JavaScript and TypeScript. Report file coverage by language and verify CommonJS, ES modules, and corrected controls. See [Node.js code coverage](RUNNING.md#nodejs-code-coverage).
 - [x] Add Express session cookie checks for explicit Secure and HttpOnly settings in JavaScript and TypeScript. See [Node.js code coverage](RUNNING.md#nodejs-code-coverage).
 - [x] Add Express checks for credentialed CORS with unrestricted origins and stack traces sent in error responses. See [Node.js code coverage](RUNNING.md#nodejs-code-coverage).
-- [ ] Expand invalid-output, network-failure, interruption, and resource-cleanup tests.
+- [ ] Add examples with resolved dependency versions to the coverage documentation.
+- [x] Verify that invalid OSV-Scanner output or a scanner timeout produces a partial report that preserves Bandit findings, records the failure reason, and removes temporary files.
+- [x] Verify that a worker restart removes temporary files left by an interrupted job, marks that job as failed, and processes the next queued job.
+- [ ] Expand coverage for network failures and additional interruption and cleanup scenarios.
 - [ ] Complete isolation and resource limits. Separate processes, timeouts, and size limits are not a complete sandbox.
 - [ ] Integrate maintenance signals supplied by workstream 3.
 
