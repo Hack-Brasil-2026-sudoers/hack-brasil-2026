@@ -12,6 +12,8 @@ python3 -m venv .venv
 
 Create a local `.env` using `.env.example`, generate a random API token of at least 32 characters, and configure the GitHub App following [GITHUB.md](GITHUB.md). Set `OSV_SCANNER_BIN` and `BETTERLEAKS_BIN` to the absolute paths of the installed executables in `.tools/`.
 
+The installer saves each scanner's license text alongside its executable in `.tools/`. See [third-party notices](../THIRD_PARTY_NOTICES.md) for licenses and redistribution terms.
+
 Start the API and worker in separate terminals from the repository root:
 
 ```bash
@@ -57,6 +59,8 @@ Repository reports also cover known vulnerabilities in npm packages with resolve
 A `package.json` with dependency declarations and no recognized lockfile produces an incomplete coverage message. The check recognizes npm workspace members recorded in a root lockfile. Findings from readable lockfiles remain available when another source is missing or unreadable.
 
 ### Optional Flask configuration checks
+
+CyberCheck uses the Semgrep Community Edition engine with four local MIT-licensed rule files passed explicitly on the command line. See [Semgrep licensing and rule provenance](../THIRD_PARTY_NOTICES.md#repository-analysis).
 
 Install the tested version of Semgrep Community Edition in a separate environment:
 

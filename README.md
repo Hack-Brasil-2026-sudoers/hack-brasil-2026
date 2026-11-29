@@ -23,5 +23,9 @@ The first version checks common risks in Python code and selected TLS and sessio
 
 ## Links
 
-- [Presentation site](website/)
+- [Presentation site](https://hack-brasil-2026-sudoers.github.io/hack-brasil-2026/)
 - [Live demo](https://cybercheck.up.railway.app/app)
+
+## License
+
+The CyberCheck prototype's original source code is available under the [MIT License](LICENSE). Third-party components retain their own licenses. The license grant excludes the CyberCheck name and logo. See [third-party notices](THIRD_PARTY_NOTICES.md).

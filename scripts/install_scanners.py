@@ -46,8 +46,11 @@ def main():
     if platform.system() != "Linux" or platform.machine() not in ("x86_64", "AMD64"):
         raise SystemExit("The initial installer supports Linux x86_64. Configure executables manually on other systems.")
     root = Path(__file__).resolve().parents[1]
+    directory = root / ".tools"
     for tool in json.loads((root / "tools.lock.json").read_text())["tools"]:
-        install(tool, root / ".tools")
+        notice = (root / "licenses" / tool["license_file"]).read_bytes()
+        install(tool, directory)
+        (directory / f"{tool['name']}.LICENSE.txt").write_bytes(notice)
         print(f"{tool['name']} {tool['version']}: SHA-256 verified; license {tool['license']}.")
 
 

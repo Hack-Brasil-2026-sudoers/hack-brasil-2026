@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 rules:
   - id: flask-session-cookie-secure-disabled
     languages: [python]

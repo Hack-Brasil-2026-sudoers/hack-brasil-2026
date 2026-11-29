@@ -149,10 +149,12 @@ def test_repository_report_includes_flask_and_node_findings_and_coverage(tmp_pat
             return 0, b""
         if tool == "osv-scanner":
             return 0, b'{"results": []}'
-        assert "--metrics=off" in args and "--disable-nosem" in args
-        rules = Path(args[args.index("--config") + 1])
-        assert rules.is_dir() and not rules.is_relative_to(cwd)
-        assert {path.name for path in rules.glob("*.yaml")} == {
+        assert {"--metrics=off", "--disable-version-check", "--oss-only", "--disable-nosem"} <= set(args)
+        assert "--config" not in args
+        rules = [Path(arg.removeprefix("--config=")) for arg in args if arg.startswith("--config=")]
+        rules_dir = Path(__file__).resolve().parents[1] / "cybercheck" / "rules"
+        assert all(path.is_file() and path.parent == rules_dir for path in rules)
+        assert {path.name for path in rules} == {
             "flask-session-cookie.yaml", "node-tls-verification.yaml", "express-session-cookie.yaml",
             "express-http-configuration.yaml",
         }
