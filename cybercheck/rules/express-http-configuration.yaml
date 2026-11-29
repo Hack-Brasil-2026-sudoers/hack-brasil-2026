@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 rules:
   - id: express-cors-credentials-any-origin
     languages: [javascript, typescript]

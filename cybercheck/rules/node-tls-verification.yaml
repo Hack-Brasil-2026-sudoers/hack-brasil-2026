@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 rules:
   - id: node-tls-env-verification-disabled
     languages: [javascript, typescript]

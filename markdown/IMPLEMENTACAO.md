@@ -208,7 +208,7 @@ Before submission, revisit demo availability under rules 7.2 and 7.3. Do not mak
 
 ### Rules reference
 
-The official rules were consulted on November 15, 2026, with a stated update date of November 9, 2026. See the [saved rules](regulamento-atual.md).
+See the [team's rules summary](regulamento-atual.md) and the [official rules in Portuguese](https://hackbrasil.com/regulamento).
 
 Technology choices are unrestricted (6.3), AI is allowed and recommended (6.4), and third-party components require license compliance (6.5). Do not assume sponsor tools are mandatory. Maintain a defensive purpose and test only owned systems or those authorized in writing (5.2 and 6.9). Observe the rules on new repositories, prior code, public availability, and the code freeze (6.1, 6.2, 6.7, and 8.4).
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 rules:
   - id: express-session-cookie-secure-disabled
     languages: [javascript, typescript]

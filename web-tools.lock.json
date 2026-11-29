@@ -8,7 +8,7 @@
     },
     "testssl": {
       "version": "3.2.5",
-      "license": "GPL-2.0",
+      "license": "GPL-2.0-only",
       "image": "ghcr.io/testssl/testssl.sh@sha256:b9328c75eedb0a49abfab45b9a1267ef1573ef7b7be06bf0020a2a9781097547"
     },
     "site": {

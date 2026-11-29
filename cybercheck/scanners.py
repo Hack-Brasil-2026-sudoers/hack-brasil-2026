@@ -404,12 +404,17 @@ def run_scanners(source: Path, working: Path, settings: Settings, dependency_loo
     if settings.semgrep_bin:
         semgrep = executable(settings.semgrep_bin)
         rules = Path(__file__).resolve().parent / "rules"
+        # Keep registry rules and other YAML files outside the shipped rule set.
+        rule_configs = [f"--config={rules / name}" for name in (
+            "flask-session-cookie.yaml", "node-tls-verification.yaml",
+            "express-session-cookie.yaml", "express-http-configuration.yaml",
+        )]
         # Explicit targets keep repository ignore files out of the scan configuration.
         semgrep_targets = sorted(str(path.resolve()) for path in code_targets)
         offline = ["--metrics=off", "--disable-version-check"]
         commands.append(("semgrep", [semgrep, "scan", *offline, "--oss-only", "--jobs=1", "--json",
                                       "--no-rewrite-rule-ids", "--no-git-ignore", "--disable-nosem",
-                                      "--config", str(rules), *semgrep_targets],
+                                      *rule_configs, *semgrep_targets],
                          [semgrep, "scan", *offline, "--version"], parse_semgrep, {0}))
     findings, checks = [], []
     for tool, command, version_command, parser, accepted in commands:
