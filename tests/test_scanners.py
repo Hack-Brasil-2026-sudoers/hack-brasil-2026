@@ -246,7 +246,7 @@ def test_real_bandit_approved_categories_and_corrected_examples(bandit_scan, rul
 
 
 @pytest.mark.parametrize("files,expected", [
-    ({"README.md": "No Python code"}, "skipped"),
+    ({"README.md": "No Python code"}, "not_applicable"),
     ({"empty.py": ""}, "completed"),
     ({"broken.py": "def broken(:\n"}, "failed"),
     ({"broken.py": "def broken(:\n", "valid.py": "eval(text)\n"}, "partial"),
@@ -257,7 +257,9 @@ def test_real_bandit_distinguishes_missing_failed_and_partial_coverage(bandit_sc
         (source / name).write_text(content)
     findings, check = scan()
     assert check["status"] == expected
-    if expected != "completed":
+    if expected == "not_applicable":
+        assert check["note"] and check["error"] is None
+    elif expected != "completed":
         assert check["error"]
     assert bool(findings) is ("valid.py" in files)
 
@@ -356,6 +358,7 @@ def test_real_bandit_documents_detection_limits(bandit_scan, rule, code):
 def test_malformed_output_fails_one_check_without_discarding_other_tools(tmp_path, monkeypatch, tool, invalid):
     source = tmp_path / "source"
     source.mkdir()
+    (source / "sample.py").write_text("value = 1\n")
     valid = {
         "bandit": {"results": [], "errors": [], "metrics": {"sample.py": {"loc": 1}}},
         "osv-scanner": {"results": []},

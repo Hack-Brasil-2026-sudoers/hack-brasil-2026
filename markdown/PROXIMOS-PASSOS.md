@@ -83,6 +83,9 @@ These tests do not guarantee the absence of vulnerabilities or validate every ve
 - [ ] Validate all planned categories with vulnerable, corrected, and false-positive cases.
 - [x] Validate resolved `uv.lock`, `poetry.lock`, and exact pins in `requirements.txt`. The [dependency check](RUNNING.md#python-dependency-coverage) reports inspected files, preserves findings for confirmed versions, and marks unresolved or unreadable sources as incomplete.
 - [x] Validate npm dependencies from `package-lock.json` and report missing lockfiles. See [npm dependency coverage](RUNNING.md#npm-dependency-coverage).
+- [x] Add two local Semgrep rules for Node.js TLS configuration in JavaScript and TypeScript. Report file coverage by language and verify CommonJS, ES modules, and corrected controls. See [Node.js code coverage](RUNNING.md#nodejs-code-coverage).
+- [x] Add Express session cookie checks for explicit Secure and HttpOnly settings in JavaScript and TypeScript. See [Node.js code coverage](RUNNING.md#nodejs-code-coverage).
+- [x] Add Express checks for credentialed CORS with unrestricted origins and stack traces sent in error responses. See [Node.js code coverage](RUNNING.md#nodejs-code-coverage).
 - [ ] Expand invalid-output, network-failure, interruption, and resource-cleanup tests.
 - [ ] Complete isolation and resource limits. Separate processes, timeouts, and size limits are not a complete sandbox.
 - [ ] Integrate maintenance signals supplied by workstream 3.

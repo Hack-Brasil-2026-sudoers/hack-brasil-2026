@@ -1,0 +1,47 @@
+rules:
+  - id: express-cors-credentials-any-origin
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Restrict credentialed CORS to trusted origins.
+    pattern-either:
+      - pattern: 'require("cors")({..., origin: true, credentials: true, ...})'
+      - patterns:
+          - pattern: '$CORS({..., origin: true, credentials: true, ...})'
+          - pattern-either:
+              - pattern-inside: |
+                  import $CORS from "cors";
+                  ...
+              - pattern-inside: |
+                  const $CORS = require("cors");
+                  ...
+  - id: express-error-stack-in-response
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Return a generic error message and keep stack traces in server logs.
+    patterns:
+      - pattern-either:
+          - pattern-inside: |
+              import $EXPRESS from "express";
+              ...
+              const $APP = $EXPRESS();
+              ...
+          - pattern-inside: |
+              const $EXPRESS = require("express");
+              ...
+              const $APP = $EXPRESS();
+              ...
+      - pattern-either:
+          - pattern-inside: |
+              $APP.use(..., ($ERROR, $REQUEST, $RESPONSE, $NEXT) => { ... }, ...);
+          - pattern-inside: |
+              $APP.use(..., function ($ERROR, $REQUEST, $RESPONSE, $NEXT) { ... }, ...);
+      - pattern-either:
+          - pattern: '$RESPONSE.$METHOD($ERROR.stack)'
+          - pattern: '$RESPONSE.$METHOD({... , $FIELD: $ERROR.stack, ...})'
+          - pattern: '$RESPONSE.status(...).$METHOD($ERROR.stack)'
+          - pattern: '$RESPONSE.status(...).$METHOD({... , $FIELD: $ERROR.stack, ...})'
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: '^(json|send|end)$'
+      - pattern-not-inside: |
+          if (process.env.NODE_ENV === "development") { ... }

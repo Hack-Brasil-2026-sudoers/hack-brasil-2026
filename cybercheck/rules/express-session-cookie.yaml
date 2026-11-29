@@ -1,0 +1,41 @@
+rules:
+  - id: express-session-cookie-secure-disabled
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Enable Secure for Express session cookies served over HTTPS in production.
+    patterns:
+      - pattern-either:
+          - pattern: 'require("express-session")({... , cookie: {... , secure: $VALUE, ...}, ...})'
+          - patterns:
+              - pattern: '$SESSION({... , cookie: {... , secure: $VALUE, ...}, ...})'
+              - pattern-either:
+                  - pattern-inside: |
+                      import $SESSION from "express-session";
+                      ...
+                  - pattern-inside: |
+                      const $SESSION = require("express-session");
+                      ...
+      - metavariable-pattern:
+          metavariable: $VALUE
+          pattern: 'false'
+      - focus-metavariable: $VALUE
+  - id: express-session-cookie-httponly-disabled
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Keep HttpOnly enabled for Express session cookies.
+    patterns:
+      - pattern-either:
+          - pattern: 'require("express-session")({... , cookie: {... , httpOnly: $VALUE, ...}, ...})'
+          - patterns:
+              - pattern: '$SESSION({... , cookie: {... , httpOnly: $VALUE, ...}, ...})'
+              - pattern-either:
+                  - pattern-inside: |
+                      import $SESSION from "express-session";
+                      ...
+                  - pattern-inside: |
+                      const $SESSION = require("express-session");
+                      ...
+      - metavariable-pattern:
+          metavariable: $VALUE
+          pattern: 'false'
+      - focus-metavariable: $VALUE

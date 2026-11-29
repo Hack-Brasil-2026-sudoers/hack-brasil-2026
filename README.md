@@ -19,10 +19,9 @@ Connect GitHub and choose a repository you're authorized to assess. CyberCheck b
 
 ## What the MVP covers
 
-The first version focuses on Python code and also checks npm dependencies in JavaScript and TypeScript projects. It looks for common risks in Python code, known vulnerabilities in dependencies, exposed credentials, and insecure settings. Each report shows the scope of the analysis and any checks that could not be completed.
+The first version checks common risks in Python code and selected TLS and session cookie settings in JavaScript and TypeScript projects. It also looks for known vulnerabilities in Python and npm dependencies and for exposed credentials. Each report shows the scope of the analysis and any checks that could not be completed.
 
-## Project links
+## Links
 
 - [Presentation site](website/)
-- [Demo information](demo-front/README.md)
-- [Local setup and technical guide](markdown/RUNNING.md)
+- [Live demo](https://cybercheck.up.railway.app/app)

@@ -42,7 +42,7 @@ All 17 selected Bandit rules are exercised by real-tool tests. These include wea
 
 Repository reports record the code-analysis limits in `limitations`. These checks do not perform full data-flow analysis or determine whether input is trusted. A known missed case is `evaluate = eval; evaluate(text)`: an assignment alias can avoid the direct-call rule. Dynamic calls and application-specific vulnerabilities can also be missed. No findings and `completed` must not be presented as proof of safety.
 
-Bandit reports `skipped` when no Python files are found within its scope, `failed` when none of the discovered files can be analyzed, and `partial` when only some files fail. An empty valid Python file is still assessed. Invalid scanner output fails that tool's check while preserving other tools' findings. Repository status also accounts for dependency and secret checks; a successful code check alone does not establish complete coverage.
+Bandit reports `not_applicable` for repositories without Python files, `skipped` if files were present but none entered the scanner scope, `failed` if all analyzed files failed, and `partial` if some files failed. Inapplicable checks appear separately and do not reduce the report's coverage total. When JavaScript or TypeScript files are present and Semgrep is unavailable by configuration, the report shows a skipped code check. Findings with a repository file link to the exact GitHub revision, including the line when available.
 
 ### Python dependency coverage
 
@@ -54,7 +54,7 @@ An unpinned requirement, a wildcard version, or a file the scanner could not rea
 
 Repository reports also cover known vulnerabilities in npm packages with resolved versions in `package-lock.json`. The validated format is npm lockfile version 3. The report shows npm and PyPI counts when both are present and includes the source file, affected version, advisory, and fixed versions for each finding. The scanner reads the lockfile without installing dependencies or running project scripts.
 
-A `package.json` with dependency declarations and no recognized lockfile produces an incomplete coverage message. The check recognizes npm workspace members recorded in a root lockfile. Findings from readable lockfiles remain available when another source is missing or unreadable. Source code analysis continues to focus on Python.
+A `package.json` with dependency declarations and no recognized lockfile produces an incomplete coverage message. The check recognizes npm workspace members recorded in a root lockfile. Findings from readable lockfiles remain available when another source is missing or unreadable.
 
 ### Optional Flask configuration checks
 
@@ -65,7 +65,15 @@ python3 -m venv .tools/semgrep-venv
 .tools/semgrep-venv/bin/python -m pip install 'semgrep==1.187.0'
 ```
 
-Set `SEMGREP_BIN` in `.env` to the absolute path of `.tools/semgrep-venv/bin/semgrep` and restart the worker. New repository reports then include a **Flask configuration** check. Two local rules flag explicit `SESSION_COOKIE_SECURE = False` and `SESSION_COOKIE_HTTPONLY = False` assignments or keyword updates on locally constructed Flask apps. Reports include the setting, file, line, and guidance. Rules run locally with metrics and version checks disabled. Confirm the effective production configuration, which may load overrides or use a different app factory. Leave `SEMGREP_BIN` empty for the standard three checks.
+Set `SEMGREP_BIN` in `.env` to the absolute path of `.tools/semgrep-venv/bin/semgrep` and restart the worker. New repository reports include a **Framework and runtime configuration** check. Two local Flask rules flag explicit `SESSION_COOKIE_SECURE = False` and `SESSION_COOKIE_HTTPONLY = False` assignments or keyword updates on locally constructed apps. Reports include the setting, file, line, and guidance. Rules run locally with metrics and version checks disabled. Confirm the effective production configuration, which may load overrides or use a different app factory. Leave `SEMGREP_BIN` empty for the standard three checks.
+
+### Node.js code coverage
+
+The same optional Semgrep check reads JavaScript (`.js`, `.cjs`, `.mjs`, `.jsx`) and TypeScript (`.ts`, `.tsx`). Two local rules flag a setting that disables certificate verification for the Node.js process and explicit `rejectUnauthorized: false` options on selected clients imported from the built-in HTTPS module. The report lists files read by language and includes the location and suggested correction for each finding. This first set covers selected source patterns. Runtime configuration, deployment environment, and choices built dynamically may require further review.
+
+For Express, the same check flags explicit `cookie.secure: false` and `cookie.httpOnly: false` values in options passed directly to `express-session` through CommonJS or a default ES module import. The findings point to the individual setting and describe the production impact. Review HTTPS and trusted reverse proxy configuration before enabling secure cookies. Omitted settings and options assembled outside the middleware call require separate review. See the [Express session middleware documentation](https://expressjs.com/en/resources/middleware/session/).
+
+Two further checks flag unconditionally reflected origins combined with credentials in direct calls to the `cors` middleware and stack traces sent in responses from inline Express error handlers. The report records the setting or behavior without including raw stack trace contents. The error rule excludes responses explicitly guarded by a development-only environment check. Dynamic middleware configuration and separately registered or imported error handlers may require manual review. See the [CORS options](https://expressjs.com/en/resources/middleware/cors/#configuration-options) and [error handling guide](https://expressjs.com/en/guide/error-handling/).
 
 ## Analyze an authorized website
 

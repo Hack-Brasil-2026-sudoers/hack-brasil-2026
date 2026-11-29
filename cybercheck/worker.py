@@ -49,7 +49,7 @@ def process(analysis, store: Store, github: GitHub, settings: Settings):
             archive.unlink()
             progress("scanners")
             findings, checks = run_scanners(source, working, settings, analysis["dependency_lookup"])
-            statuses = [c["status"] for c in checks]
+            statuses = [c["status"] for c in checks if c["status"] != "not_applicable"]
             status = "completed" if all(s == "completed" for s in statuses) else (
                 "partial" if any(s in ("completed", "partial") for s in statuses) else "failed")
         # Finalize only after discarding source code and raw outputs.
@@ -59,7 +59,7 @@ def process(analysis, store: Store, github: GitHub, settings: Settings):
             "Findings require input-trust and deployment-context review; no findings does not establish safety.",
         ]
         if settings.semgrep_bin:
-            limitations.append("Flask checks cover explicit session cookie settings on locally constructed apps. "
+            limitations.append("Semgrep checks cover selected Flask and Express configuration and Node.js TLS patterns in source files. "
                                "Configuration loaded elsewhere or overridden at deployment may change the effective settings.")
         store.finish(analysis["id"], status, findings, checks, limitations=limitations)
         progress(status)

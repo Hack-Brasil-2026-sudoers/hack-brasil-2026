@@ -59,15 +59,45 @@ BANDIT_RULES = {
 }
 
 
-SEMGREP_FLASK_RULES = {
+SEMGREP_FRAMEWORK_RULES = {
     "flask-session-cookie-secure-disabled": (
-        "SESSION_COOKIE_SECURE", "Flask session cookie can be sent over HTTP",
+        "Flask", "SESSION_COOKIE_SECURE", False, "Flask session cookie can be sent over HTTP",
         "Verify the effective production configuration. Set SESSION_COOKIE_SECURE to True for sessions served over HTTPS.",
     ),
     "flask-session-cookie-httponly-disabled": (
-        "SESSION_COOKIE_HTTPONLY", "Flask session cookie is readable by scripts",
+        "Flask", "SESSION_COOKIE_HTTPONLY", False, "Flask session cookie is readable by scripts",
         "Verify the effective production configuration. Keep SESSION_COOKIE_HTTPONLY enabled to prevent scripts from reading the session cookie.",
     ),
+    "express-session-cookie-secure-disabled": (
+        "Express", "cookie.secure", False, "Express session cookie can be sent over HTTP",
+        "Enable cookie.secure in production over HTTPS. If TLS terminates at a reverse proxy, verify that Express recognizes HTTPS through the trusted proxy.",
+    ),
+    "express-session-cookie-httponly-disabled": (
+        "Express", "cookie.httpOnly", False, "Express session cookie is readable by scripts",
+        "Keep cookie.httpOnly enabled so browser scripts cannot read the session cookie.",
+    ),
+    "express-cors-credentials-any-origin": (
+        "Express", "CORS", "origin: true, credentials: true", "Express CORS allows credentials from any origin",
+        "Allow only trusted browser origins on routes that require credentials. Enable credentials only where needed.",
+    ),
+    "express-error-stack-in-response": (
+        "Express", "error response", "Stack trace sent in the HTTP response", "Express sends an internal error stack to clients",
+        "Return a generic error message to clients and keep the stack trace in server-side logs.",
+    ),
+}
+SEMGREP_NODE_RULES = {
+    "node-tls-env-verification-disabled": (
+        "NODE_TLS_REJECT_UNAUTHORIZED", "0", "Node.js TLS certificate verification disabled for the process",
+        "Remove the setting that disables verification. Configure a trusted certificate authority for private services.",
+    ),
+    "node-https-verification-disabled": (
+        "rejectUnauthorized", False, "Node.js HTTPS client certificate verification disabled",
+        "Keep certificate verification enabled. Configure a trusted certificate authority for private services.",
+    ),
+}
+SEMGREP_SOURCE_LANGUAGES = {
+    ".py": "Python", ".js": "JavaScript", ".cjs": "JavaScript", ".mjs": "JavaScript", ".jsx": "JavaScript",
+    ".ts": "TypeScript", ".tsx": "TypeScript",
 }
 
 
@@ -120,15 +150,19 @@ def parse_semgrep(data, source):
     results = []
     for row in data["results"]:
         rule = row["check_id"]
-        setting, title, recommendation = SEMGREP_FLASK_RULES[rule]
+        if rule in SEMGREP_FRAMEWORK_RULES:
+            framework, setting, observed, title, recommendation = SEMGREP_FRAMEWORK_RULES[rule]
+            evidence = {"framework": framework, "setting": setting, "observed": observed}
+        else:
+            setting, observed, title, recommendation = SEMGREP_NODE_RULES[rule]
+            evidence = {"runtime": "Node.js", "setting": setting, "observed": observed}
         path = Path(row["path"])
         line = row["start"]["line"]
         if not path.is_absolute() or type(line) is not int or line < 1:
             raise ValueError("Invalid Semgrep finding location")
         results.append(finding(
             "semgrep", rule, "insecure_configuration", title, safe_path(path, source.resolve()),
-            line, "medium", "medium", recommendation,
-            {"framework": "Flask", "setting": setting, "observed": False},
+            line, "medium", "medium", recommendation, evidence,
         ))
     return results
 
@@ -365,25 +399,31 @@ def run_scanners(source: Path, working: Path, settings: Settings, dependency_loo
          [executable(settings.betterleaks_bin), "version"],
          parse_betterleaks, {0, 1}),
     ]
+    code_targets = [path for path in source.rglob("*") if path.suffix in SEMGREP_SOURCE_LANGUAGES and path.is_file()]
+    has_python = any(path.suffix == ".py" for path in code_targets)
     if settings.semgrep_bin:
         semgrep = executable(settings.semgrep_bin)
-        rules = Path(__file__).resolve().parent / "rules" / "flask-session-cookie.yaml"
+        rules = Path(__file__).resolve().parent / "rules"
         # Explicit targets keep repository ignore files out of the scan configuration.
-        python_targets = sorted(str(path.resolve()) for path in source.rglob("*.py") if path.is_file())
+        semgrep_targets = sorted(str(path.resolve()) for path in code_targets)
         offline = ["--metrics=off", "--disable-version-check"]
         commands.append(("semgrep", [semgrep, "scan", *offline, "--oss-only", "--jobs=1", "--json",
                                       "--no-rewrite-rule-ids", "--no-git-ignore", "--disable-nosem",
-                                      "--config", str(rules), *python_targets],
+                                      "--config", str(rules), *semgrep_targets],
                          [semgrep, "scan", *offline, "--version"], parse_semgrep, {0}))
     findings, checks = [], []
     for tool, command, version_command, parser, accepted in commands:
         check = {"tool": tool, "status": "failed", "version": None, "error": None}
+        if tool == "bandit" and not has_python:
+            check.update(status="not_applicable", note="This repository contains no Python source files.")
+            checks.append(check)
+            continue
         if tool == "osv-scanner" and not dependency_lookup:
             check.update(status="skipped", error="External dependency lookup was not authorized.")
             checks.append(check)
             continue
-        if tool == "semgrep" and not python_targets:
-            check.update(status="skipped", error="No Python files were available for Flask configuration checks.")
+        if tool == "semgrep" and not semgrep_targets:
+            check.update(status="not_applicable", note="This repository contains no supported Python, JavaScript, or TypeScript files.")
             checks.append(check)
             continue
         try:
@@ -432,15 +472,21 @@ def run_scanners(source: Path, working: Path, settings: Settings, dependency_loo
                                  error="Some Python files could not be analyzed." if analyzed else
                                  "No Python files could be analyzed.")
                 elif not analyzed:
-                    check.update(status="skipped", error="No Python files were found within the scanner scope; "
-                                 "Python code was not assessed.")
+                    check.update(status="skipped", error="Python source files were present, but Bandit did not assess any of them.")
             if tool == "semgrep":
                 scanned, errors = data["paths"]["scanned"], data["errors"]
                 if not isinstance(scanned, list) or not isinstance(errors, list):
                     raise ValueError("Invalid Semgrep coverage metadata")
-                if errors or set(python_targets) != set(scanned):
-                    check.update(status="partial" if scanned else "failed",
-                                 error="Semgrep could not fully assess the selected Python files.")
+                targets = set(semgrep_targets)
+                covered = targets.intersection(scanned)
+                selected_counts = Counter(SEMGREP_SOURCE_LANGUAGES[Path(path).suffix] for path in targets)
+                covered_counts = Counter(SEMGREP_SOURCE_LANGUAGES[Path(path).suffix] for path in covered)
+                coverage = ", ".join(f"{language} {covered_counts[language]}/{selected_counts[language]}"
+                                     for language in ("Python", "JavaScript", "TypeScript") if selected_counts[language])
+                check["note"] = f"Files read by language: {coverage}."
+                if errors or covered != targets:
+                    check.update(status="partial" if covered else "failed",
+                                 error="Semgrep could not fully assess the selected source files.")
             findings.extend(parsed)
         except ScannerError as exc:
             check["error"] = str(exc)
@@ -448,5 +494,8 @@ def run_scanners(source: Path, working: Path, settings: Settings, dependency_loo
             check["status"] = "failed"
             check["error"] = "Invalid or incomplete output; this tool did not provide a complete assessment."
         checks.append(check)
+    if not settings.semgrep_bin and any(path.suffix != ".py" for path in code_targets):
+        checks.append({"tool": "semgrep", "status": "skipped", "version": None,
+                       "error": "JavaScript or TypeScript files are present. Configure Semgrep to check their code."})
     findings.sort(key=lambda item: (PRIORITIES[item["priority"]], item["category"], item["path"] or ""))
     return findings, checks
