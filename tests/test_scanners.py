@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from cybercheck.config import Settings
-from cybercheck.scanners import BANDIT_RULES, ScannerError, dependency_sources, osv_coverage, run_command, run_scanners
+from cybercheck.scanners import BANDIT_RULES, ScannerError, dependency_sources, osv_coverage, parse_osv, run_command, run_scanners
 
 
 @pytest.mark.parametrize("message,expected", [
@@ -379,3 +379,20 @@ def test_malformed_output_fails_one_check_without_discarding_other_tools(tmp_pat
     assert len(checks) == 3
     for check in checks:
         assert check["status"] == ("failed" if check["tool"] == tool else "completed")
+def test_osv_groups_equivalent_advisories_and_preserves_independent_findings(tmp_path):
+    data = {"results": [{"source": {"path": str(tmp_path / "requirements.txt")}, "packages": [{
+        "package": {"name": "sample", "version": "1.1", "ecosystem": "PyPI"},
+        "groups": [{"ids": ["PYSEC-example", "GHSA-example"]}],
+        "vulnerabilities": [
+            {"id": "PYSEC-example", "affected": [{"ranges": [{"events": [{"fixed": "1.2"}]}]}]},
+            {"id": "GHSA-example", "database_specific": {"severity": "HIGH"}},
+            {"id": "GHSA-different", "database_specific": {"severity": "LOW"}},
+        ],
+    }]}]}
+
+    grouped, independent = parse_osv(data, tmp_path)
+    assert (grouped["rule_id"], grouped["priority"], grouped["confidence"]) == ("GHSA-example", "high", "version_match")
+    assert grouped["evidence"]["advisory_ids"] == ["GHSA-example", "PYSEC-example"]
+    assert grouped["evidence"]["fixed_versions"] == ["1.2"]
+    assert independent["rule_id"] == "GHSA-different"
+    assert "advisory_ids" not in independent["evidence"]

@@ -56,9 +56,14 @@ const activeLink = analysis => ['queued', 'running'].includes(analysis.status) ?
 const date = iso => new Intl.DateTimeFormat(language() === 'en' ? 'en-US' : 'pt-BR', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
 const timestamp = iso => `${date(iso)} · ${new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(iso))} UTC`;
 const targetName = a => a.repository || a.target_url || t('Unknown target');
-const findingTitle = ({ title }) => title.startsWith('Affected dependency: ')
-  ? t('Affected dependency: {package}', { package: title.slice('Affected dependency: '.length) })
-  : t(title);
+function findingTitle({ title, evidence }) {
+  if (evidence.package && evidence.version) return `${evidence.package} ${evidence.version}`;
+  const dependencyPrefix = 'Affected dependency: ';
+  return title.startsWith(dependencyPrefix)
+    ? t('Affected dependency: {package}', { package: title.slice(dependencyPrefix.length) })
+    : t(title);
+}
+const advisoryIds = f => f.evidence.advisory_ids ?? [f.evidence.advisory || f.rule_id];
 const shortSha = a => a.commit_sha?.slice(0, 7) || '—';
 const checkCount = a => a.checks.length || a.kind === 'web'
   ? a.checks.filter(c => c.status !== 'not_applicable').length : 3;
@@ -174,8 +179,19 @@ function findingTable(a, rows, { compact = false } = {}) {
   return `<div class="table-scroll"><table class="finding-table"><caption class="sr-only">${e(t("Security findings"))}</caption><thead><tr><th scope="col">${e(t("Finding"))}</th><th scope="col">${e(t("Priority"))}</th>${compact ? '' : `<th class="category-column" scope="col">${e(t("Category"))}</th><th class="confidence-column" scope="col">${e(t("Confidence"))}</th>`}<th class="table-action" scope="col"><span class="sr-only">${e(t("Details"))}</span></th></tr></thead><tbody>${rows.map(f => {
     const index = a.findings.indexOf(f);
     const href = `#finding/${encodeURIComponent(a.id)}/${index}`;
-    return `<tr><td><div class="finding-title"><a href="${href}">${e(findingTitle(f))}</a></div><div class="finding-meta"><span class="mono">${e(f.path || f.evidence.url || t('Not provided'))}</span>${f.line ? ` · ${e(t('Line {line}', { line: f.line }))}` : ''} · ${e(toolLabel(f.tool))}</div><div class="finding-confidence${compact ? '' : ' responsive-confidence'}">${e(t('Confidence'))}: ${e(titleCase(f.confidence))}</div></td><td>${priority(f.priority)}</td>${compact ? '' : `<td class="category-column muted">${e(t(CATEGORY_LABELS[categoryGroup(f.category)]))}</td><td class="confidence-column muted">${e(titleCase(f.confidence))}</td>`}<td class="table-action"><a class="icon-button" href="${href}" aria-label="${e(t('View {title}', { title: findingTitle(f) }))}">${icon('chevron')}</a></td></tr>`;
+    const dependency = f.category === 'vulnerable_dependency';
+    const fixed = f.evidence.fixed_versions?.join(', ');
+    const dependencyNextStep = fixed ? t('Patched versions: {versions}', { versions: fixed }) : t('Check the advisory for a fix');
+    const location = `<span class="mono">${e(f.path || f.evidence.url || t('Not provided'))}</span>${f.line ? ` · ${e(t('Line {line}', { line: f.line }))}` : ''}`;
+    const source = dependency ? `${location} · ${e(advisoryIds(f).join(', '))}` : `${location} · ${e(toolLabel(f.tool))}`;
+    return `<tr><td><div class="finding-title"><a href="${href}">${e(findingTitle(f))}</a></div><div class="finding-meta">${source}</div>${dependency ? `<div class="finding-action">${e(dependencyNextStep)}</div>` : ''}<div class="finding-confidence${compact ? '' : ' responsive-confidence'}">${e(t('Confidence'))}: ${e(titleCase(f.confidence))}</div></td><td>${priority(f.priority)}</td>${compact ? '' : `<td class="category-column muted">${e(t(CATEGORY_LABELS[categoryGroup(f.category)]))}</td><td class="confidence-column muted">${e(titleCase(f.confidence))}</td>`}<td class="table-action"><a class="icon-button" href="${href}" aria-label="${e(t('View {title}', { title: findingTitle(f) }))}">${icon('chevron')}</a></td></tr>`;
   }).join('')}</tbody></table></div>`;
+}
+
+function credentialNotice(findings) {
+  return findings.some(f => f.category === 'exposed_secret')
+    ? notice(t('Verify possible exposed credentials'), t('Check these alerts promptly. Revoke or rotate credentials that are active.'), 'warning')
+    : '';
 }
 
 function overview() {
@@ -188,6 +204,7 @@ function overview() {
   return intro + `<div class="stack overview-stack">
     <section class="revision-surface" aria-label="${e(t("Latest repository analysis"))}">${repositorySummary(a, true)}</section>
     ${a.status === 'partial' ? notice(t('Incomplete coverage'), t('{completed} of {total} applicable checks completed. Open the report to see which checks need attention.', { completed, total: checkCount(a) }), 'warning') : ''}
+    ${credentialNotice(a.findings)}
     ${priorityStrip(a.findings)}
     <div class="investigation-layout">
       <section class="findings-surface">
@@ -250,7 +267,7 @@ function revision(a) {
 }
 
 function filteredFindings(a) {
-  return a.findings.filter(f => (state.category === 'all' || categoryGroup(f.category) === state.category) && (state.priority === 'all' || (state.priority === 'urgent' ? ['critical', 'high'].includes(f.priority) : f.priority === state.priority)) && `${findingTitle(f)} ${f.title} ${f.path} ${f.rule_id}`.toLowerCase().includes(state.search.toLowerCase()));
+  return a.findings.filter(f => (state.category === 'all' || categoryGroup(f.category) === state.category) && (state.priority === 'all' || (state.priority === 'urgent' ? ['critical', 'high'].includes(f.priority) : f.priority === state.priority)) && `${findingTitle(f)} ${f.title} ${f.path} ${advisoryIds(f).join(' ')}`.toLowerCase().includes(state.search.toLowerCase()));
 }
 function reportResults(a) {
   const list = filteredFindings(a);
@@ -258,7 +275,16 @@ function reportResults(a) {
 }
 function reportView(a) {
   const failed = a.status === 'failed';
-  return heading(t('Analysis report'), t('Findings and coverage for the exact revision analyzed.'), button(t('New analysis'), '#repositories', '', 'plus')) + `<div class="stack">${revision(a)}${a.status === 'partial' ? notice(t('Partial analysis'), t('One or more checks were skipped or incomplete. Unassessed categories must not be interpreted as having no vulnerabilities.'), 'warning') : failed ? notice(t('Analysis could not finish'), a.error || t('The analysis failed. Review coverage and request a new analysis.'), 'error') : notice('', t('All applicable checks finished. This does not guarantee security or confirm that any finding is exploitable.'))}${failed ? `<div class="panel">${empty(t('No results are available'), t('Review the error and available coverage. Request another analysis after resolving the failure.'), button(t('Choose a repository'), '#repositories'), 'warning')}</div>` : `${priorityStrip(a.findings)}<section class="panel"><div class="report-toolbar"><h2>${e(t("All findings"))}<span class="section-count">${a.findings.length}</span></h2><div class="filter-group"><label class="filter-label" for="category-filter">${e(t("Category"))}<select id="category-filter"><option value="all">${e(t("All categories"))}</option>${Object.entries(CATEGORY_LABELS).map(([v, label]) => `<option value="${v}"${state.category === v ? ' selected' : ''}>${e(t(label))}</option>`).join('')}</select></label><label class="filter-label" for="priority-filter">${e(t("Priority"))}<select id="priority-filter"><option value="all">${e(t("All priorities"))}</option><option value="urgent"${state.priority === 'urgent' ? ' selected' : ''}>${e(t("Critical & high"))}</option>${PRIORITIES.map(v => `<option value="${v}"${state.priority === v ? ' selected' : ''}>${titleCase(v)}</option>`).join('')}</select></label></div></div>${a.findings.length ? `<div class="panel-search"><label class="search-field">${icon('search')}<input id="finding-search" type="search" value="${e(state.search)}" placeholder="${e(t("Search findings, files, or rules…"))}" aria-label="${e(t("Search findings"))}"></label></div><div id="report-results" aria-live="polite">${reportResults(a)}</div>` : empty(t('No findings reported'), t('The configured checks returned no alerts for this revision. Review skipped checks and scope; no findings does not establish safety.'), '', 'shield')}</section>`}<p class="subtle-note">${copy(t("Reports describe the recorded commit and require context review. No security score is assigned."), t("Demonstration only. Package names and advisory identifiers are fictional; priorities and explanations are illustrative."))}</p></div>`;
+  return heading(t('Analysis report'), t('Findings and coverage for the exact revision analyzed.'), button(t('New analysis'), '#repositories', '', 'plus')) + `<div class="stack">${revision(a)}${a.status === 'partial' ? notice(t('Partial analysis'), t('One or more checks were skipped or incomplete. Unassessed categories must not be interpreted as having no vulnerabilities.'), 'warning') : failed ? notice(t('Analysis could not finish'), a.error || t('The analysis failed. Review coverage and request a new analysis.'), 'error') : notice('', t('All applicable checks finished. This does not guarantee security or confirm that any finding is exploitable.'))}${failed ? '' : credentialNotice(a.findings)}${failed ? `<div class="panel">${empty(t('No results are available'), t('Review the error and available coverage. Request another analysis after resolving the failure.'), button(t('Choose a repository'), '#repositories'), 'warning')}</div>` : `${priorityStrip(a.findings)}<section class="panel"><div class="report-toolbar"><h2>${e(t("All findings"))}<span class="section-count">${a.findings.length}</span></h2><div class="filter-group"><label class="filter-label" for="category-filter">${e(t("Category"))}<select id="category-filter"><option value="all">${e(t("All categories"))}</option>${Object.entries(CATEGORY_LABELS).map(([v, label]) => `<option value="${v}"${state.category === v ? ' selected' : ''}>${e(t(label))}</option>`).join('')}</select></label><label class="filter-label" for="priority-filter">${e(t("Priority"))}<select id="priority-filter"><option value="all">${e(t("All priorities"))}</option><option value="urgent"${state.priority === 'urgent' ? ' selected' : ''}>${e(t("Critical & high"))}</option>${PRIORITIES.map(v => `<option value="${v}"${state.priority === v ? ' selected' : ''}>${titleCase(v)}</option>`).join('')}</select></label></div></div>${a.findings.length ? `<div class="panel-search"><label class="search-field">${icon('search')}<input id="finding-search" type="search" value="${e(state.search)}" placeholder="${e(t("Search findings, files, or rules…"))}" aria-label="${e(t("Search findings"))}"></label></div><div id="report-results" aria-live="polite">${reportResults(a)}</div>` : empty(t('No findings reported'), t('The configured checks returned no alerts for this revision. Review skipped checks and scope; no findings does not establish safety.'), '', 'shield')}</section>`}<p class="subtle-note">${copy(t("Reports describe the recorded commit and require context review. No security score is assigned."), t("Demonstration only. Package names and advisory identifiers are fictional; priorities and explanations are illustrative."))}</p></div>`;
+}
+
+function priorityGuidance(f) {
+  if (!live) return t('Illustrative priority for an example. Review the evidence and deployment context.');
+  if (f.category === 'exposed_secret') return t('The scanner found a value that resembles a credential. Check promptly whether it is active and what it can access.');
+  if (f.category === 'vulnerable_dependency') return t('The recorded version matches a published advisory. Use the reported severity and how the package is used to decide when to update.');
+  if (f.tool === 'semgrep') return t('The rule matched a setting in the source. Its priority depends on where that setting takes effect.');
+  if (f.tool === 'bandit') return t('The priority reflects the scanner’s severity and confidence. Review the surrounding code and how data reaches it.');
+  return t(f.priority_reason);
 }
 
 function findingView(a, index) {
@@ -294,32 +320,36 @@ function findingView(a, index) {
   const [problem, impact] = expressContext || (setting && settingsImpact[setting]
     ? [t('This file sets {setting} to {value}. Check the effective production configuration.', { setting, value: observed }), settingsImpact[setting]]
     : details[f.category] ?? [t('A potentially unsafe pattern was reported.'), t('Investigate the evidence and deployment context before deciding the impact.')]);
-  const reference = `CC-${String(index + 14).padStart(3, '0')}`;
+  const relatedAdvisories = f.category === 'vulnerable_dependency' ? advisoryIds(f) : [];
+  const advisoryLinks = live ? relatedAdvisories.map(id => `<a href="https://osv.dev/vulnerability/${e(encodeURIComponent(id))}" target="_blank" rel="noopener noreferrer">${e(id)}</a>`).join('') : '';
   const evidence = expressContext ? t(f.evidence.observed) : setting ? `${setting} = ${observed}` : a.kind === 'web' ? JSON.stringify(f.evidence, null, 2) : f.evidence.secret
     ? t('Credential value: [REDACTED]. It has not been validated against a provider.')
     : f.evidence.package
-      ? t('Package: {package} {version}{ecosystem}. Advisory: {advisory}. Fixed versions: {fixed}.', { ...f.evidence, ecosystem: f.evidence.ecosystem ? ` (${f.evidence.ecosystem})` : '', fixed: f.evidence.fixed_versions?.join(', ') || t('none provided') })
-      : `${e(t("Rule"))} ${f.rule_id}${f.evidence.cwe ? ` · CWE-${f.evidence.cwe}` : ''}. Review the file and input context; exposure has not been confirmed.`;
+      ? t(live ? 'Package: {package} {version}{ecosystem}. Fixed versions: {fixed}.' : 'Package: {package} {version}{ecosystem}. Advisory: {advisory}. Fixed versions: {fixed}.', { ...f.evidence, ecosystem: f.evidence.ecosystem ? ` (${f.evidence.ecosystem})` : '', advisory: relatedAdvisories.join(', '), fixed: f.evidence.fixed_versions?.join(', ') || t('none provided') })
+      : `${t('Rule')} ${f.rule_id}${f.evidence.cwe ? ` · CWE-${f.evidence.cwe}` : ''}`;
+  const recommendation = live && f.category === 'vulnerable_dependency' && f.evidence.fixed_versions?.length
+    ? t('Choose a compatible patched version, update the dependency files, and run the project tests.')
+    : t(f.recommendation);
   return `<a class="back-link" href="${reportLink(a.id)}">${icon('back')}${e(t("Back to analysis report"))}</a>`
     + heading(findingTitle(f), `${t(CATEGORY_LABELS[categoryGroup(f.category)])} · ${t('Potential issue')}`, sourceLink)
     + `<div class="detail-layout">
       <section class="panel detail-content trace-detail">
-        <div class="detail-status"><span class="finding-reference">${reference}</span>${priority(f.priority)}</div>
+        <div class="detail-status"><span>${e(t('Priority'))}</span>${priority(f.priority)}</div>
         <dl class="trace-context">
           <div><dt>${e(t("Source"))}</dt><dd class="mono">${e(f.path || f.evidence.url || t('Not provided'))}${f.line ? `:${f.line}` : ''}</dd></div>
           <div><dt>${e(t("Rule"))}</dt><dd class="mono">${e(toolLabel(f.tool))} · ${e(f.rule_id)}</dd></div>
           <div><dt>${e(t("Confidence"))}</dt><dd>${e(titleCase(f.confidence))}</dd></div>
         </dl>
-        <section class="trace-evidence"><header><h2>${e(t("Evidence"))}</h2><span>${e(t("Exposure not confirmed"))}</span></header><p>${e(evidence)}</p></section>
-        <section class="detail-section trace-problem"><h2>${e(t("What is the problem?"))}</h2><p>${e(problem)}</p></section>
+        <section class="trace-evidence"><header><h2>${e(t("Evidence"))}</h2><span>${e(t("Exposure not confirmed"))}</span></header><p>${e(evidence)}</p>${advisoryLinks ? `<div class="advisory-links">${advisoryLinks}</div>` : ''}</section>
+        <section class="detail-section trace-next-step"><h2>${e(t("Suggested correction"))}</h2><p>${e(recommendation)}</p></section>
         <div class="trace-explanation">
+          <section class="detail-section"><h2>${e(t("What is the problem?"))}</h2><p>${e(problem)}</p></section>
           <section class="detail-section"><h2>${e(t("Potential impact"))}</h2><p>${e(impact)}</p></section>
-          <section class="detail-section"><h2>${e(t("Suggested correction"))}</h2><p>${e(t(f.recommendation))}</p></section>
         </div>
         ${isSql ? `<details class="trace-correction"><summary class="button">${e(t("Compare correction"))}</summary><div class="code-example"><header>${e(t("Illustrative correction · Python"))}</header><pre><code><span class="code-comment"># Keep user input separate from SQL</span>\ncursor.execute(\n    <span class="code-string">"SELECT * FROM users WHERE id = ?"</span>,\n    (user_id,),\n)</code></pre></div></details>` : ''}
-        <section class="detail-section trace-priority"><h2>${e(t("Why this priority?"))}</h2><p>${e(live ? t(f.priority_reason) : t('Illustrative priority for an example. Review the evidence and deployment context.'))}</p></section>
+        <section class="detail-section trace-priority"><h2>${e(t("Why this priority?"))}</h2><p>${e(priorityGuidance(f))}</p></section>
       </section>
-      <aside class="detail-aside stack-small"><section class="panel panel-body"><h2>${e(t("Finding context"))}</h2><dl class="evidence-list"><div><dt>${e(t("Location"))}</dt><dd class="mono">${e(f.path || f.evidence.url || t('Not provided'))}${f.line ? `:${f.line}` : ''}</dd></div><div><dt>${e(t("Tool"))}</dt><dd>${e(toolLabel(f.tool))}</dd></div><div><dt>${e(t("Rule"))}</dt><dd class="mono">${e(f.rule_id)}</dd></div><div><dt>${e(t("Repository"))}</dt><dd>${e(targetName(a))}</dd></div><div><dt>${e(t("Commit SHA"))}</dt><dd class="mono">${e(a.commit_sha)}</dd></div><div><dt>${e(t("Analyzed at"))}</dt><dd>${e(timestamp(a.created_at))}</dd></div></dl>${button(t('View full report'), reportLink(a.id), 'secondary')}</section>${notice(copy(t('Rule-based guidance'), t('Simulated finding')), copy(t('Review scanner evidence and context. No exploit has been confirmed. No external AI service is used.'), t('This explanation is illustrative. No exploit has been confirmed, and no external AI service is connected.')))}</aside>
+      <aside class="detail-aside stack-small"><section class="panel panel-body"><h2>${e(t("Finding context"))}</h2><dl class="evidence-list"><div><dt>${e(t("Repository"))}</dt><dd>${e(targetName(a))}</dd></div><div><dt>${e(t("Commit SHA"))}</dt><dd class="mono">${e(a.commit_sha)}</dd></div><div><dt>${e(t("Analyzed at"))}</dt><dd>${e(timestamp(a.created_at))}</dd></div></dl>${button(t('View full report'), reportLink(a.id), 'secondary')}</section>${notice(copy(t('Rule-based guidance'), t('Simulated finding')), copy(t('Review scanner evidence and context. No exploit has been confirmed. No external AI service is used.'), t('This explanation is illustrative. No exploit has been confirmed, and no external AI service is connected.')))}</aside>
     </div>`;
 }
 

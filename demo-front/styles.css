@@ -814,6 +814,13 @@ tbody tr:hover {
   overflow-wrap:anywhere;
 }
 
+.finding-action {
+  margin-top:4px;
+  color:var(--accent);
+  font-size:12px;
+  overflow-wrap:anywhere;
+}
+
 .priority-badge {
   display:inline-flex;
   align-items:center;
@@ -2480,11 +2487,6 @@ dialog p {
   }
 }
 
-.finding-reference {
-  font-family:'JetBrains Mono',monospace;
-  font-size:12px;
-  color:var(--accent);
-}
 .trace-context {
   display:grid;
   grid-template-columns:1.3fr 1.1fr .65fr;
@@ -2507,7 +2509,9 @@ dialog p {
 .trace-evidence h2 { font-size:14px; }
 .trace-evidence header>span { font-size:11px;color:var(--muted); }
 .trace-evidence p { font-size:13px;line-height:1.9;color:var(--muted); }
-.trace-problem { margin-bottom:28px; }
+.advisory-links { display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:12px; }
+.advisory-links a { color:var(--accent);text-decoration:underline;text-underline-offset:3px; }
+.trace-next-step { margin-bottom:28px; }
 .trace-explanation { display:grid;grid-template-columns:1fr 1fr;gap:28px;padding-top:24px;border-top:1px solid var(--border); }
 .trace-explanation .detail-section { padding:0;margin:0;border:0; }
 .trace-correction { margin-top:24px; }
