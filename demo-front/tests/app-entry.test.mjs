@@ -1,13 +1,23 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+
+const documentSource = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const welcomeLoading = documentSource.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+const workspaceLoading = documentSource.match(/<template id="workspace-loading">([\s\S]*?)<\/template>/)[1];
 
 async function openApp(t, url, responses = {}, preference = 'en') {
   let finish;
   const rendered = new Promise(resolve => { finish = resolve; });
   const element = { addEventListener() {}, focus() {} };
+  let loadingPage;
+  const loading = [];
   const main = {
-    innerHTML: '',
-    setAttribute(name, value) { if (name === 'aria-busy' && value === 'false') finish(); },
+    innerHTML: welcomeLoading,
+    setAttribute(name, value) {
+      if (name === 'data-loading-page') loadingPage = value;
+      if (name === 'aria-busy' && value === 'false') finish();
+    },
     querySelector() { return null; },
     focus() {},
   };
@@ -21,7 +31,7 @@ async function openApp(t, url, responses = {}, preference = 'en') {
     document: {
       documentElement,
       body: { classList: { add: value => classes.add(value), remove: value => classes.delete(value), contains: value => classes.has(value) } },
-      querySelector: selector => ({ '#main': main, '#exit-demo': exitDemo })[selector] ?? element,
+      querySelector: selector => ({ '#main': main, '#exit-demo': exitDemo, '#workspace-loading': { innerHTML: workspaceLoading } })[selector] ?? element,
       querySelectorAll: () => [],
       addEventListener(name, listener) { if (name === 'click') clicks.push(listener); },
     },
@@ -31,6 +41,7 @@ async function openApp(t, url, responses = {}, preference = 'en') {
     window: { addEventListener() {}, scrollTo() {} },
     async fetch(path) {
       requests.push(path);
+      loading.push({ page: loadingPage, html: main.innerHTML });
       const [status, body] = responses[path] ?? [500, { detail: 'Unexpected request' }];
       return Response.json(body, { status });
     },
@@ -43,7 +54,7 @@ async function openApp(t, url, responses = {}, preference = 'en') {
   await import(`../app.js?${encodeURIComponent(t.name)}`);
   await rendered;
   return {
-    get html() { return main.innerHTML; }, location, classes, exitDemo, requests, documentElement,
+    get html() { return main.innerHTML; }, location, classes, exitDemo, requests, documentElement, loading,
     get preference() { return preference; },
     async changeLanguage(value) {
       await clicks[0]({ target: { closest: () => ({ dataset: { language: value } }) } });
@@ -56,6 +67,9 @@ test('signed-out users see the bilingual introduction before choosing how to sta
     '/auth/me': [401, { detail: 'Sign in required' }],
   });
   assert.ok(page.classes.has('welcome-page'));
+  assert.equal(page.loading[0].page, 'welcome');
+  assert.match(page.loading[0].html, /welcome-skeleton-intro/);
+  assert.doesNotMatch(page.loading[0].html, /skeleton-metrics/);
   assert.match(page.html, /Find security issues and decide what to fix first/);
   assert.match(page.html, /Python/);
   assert.match(page.html, /JavaScript &amp; TypeScript/);
@@ -76,6 +90,8 @@ test('the second screen offers an example repository and GitHub in Portuguese', 
     '/api/auth/status': [200, { github_enabled: true }],
   }, 'pt-BR');
   assert.ok(page.classes.has('welcome-page'));
+  assert.equal(page.loading[0].page, 'start');
+  assert.match(page.loading[0].html, /welcome-skeleton-start/);
   assert.match(page.html, /href="\/app\/\?demo=1#repositories">Escolher repositório de exemplo/);
   assert.match(page.html, /href="\/auth\/github\/start">Conectar GitHub/);
 });
@@ -86,6 +102,8 @@ test('a signed-in user arriving from GitHub lands in the repository picker', asy
     '/api/github/installations?page=1': [200, { installations: [], total_count: 0 }],
   });
   assert.equal(page.location.hash, '#repositories');
+  assert.equal(page.loading[1].page, 'repositories');
+  assert.match(page.loading[1].html, /skeleton-metrics/);
   assert.match(page.html, /<h1>Repositories<\/h1>/);
   assert.match(page.html, /Manage GitHub access/);
   assert.ok(!page.classes.has('welcome-page'));

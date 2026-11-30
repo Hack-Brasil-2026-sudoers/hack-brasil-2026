@@ -212,7 +212,7 @@ const ptBR = {
   "Past analyses": "Análises anteriores",
   "All statuses": "Todos os status",
   "Search analysis history": "Buscar no histórico de análises",
-  "Loading workspace…": "Carregando área de trabalho…",
+  "Loading…": "Carregando…",
   "Page not found": "Página não encontrada",
   "This view is unavailable.": "Esta tela não está disponível.",
   "Let’s get you back": "Volte à visão geral",

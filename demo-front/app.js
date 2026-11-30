@@ -12,6 +12,8 @@ const demoUrl = '/app/?demo=1#repositories';
 const service = live ? createApiService() : createDemoService();
 const copy = (real, demo) => live ? real : demo;
 const main = document.querySelector('#main');
+const welcomeLoadingMarkup = main.innerHTML;
+const workspaceLoadingMarkup = document.querySelector('#workspace-loading').innerHTML;
 const state = { repositories: [], selectedRepository: live ? null : 101, installations: [], installation: null,
   user: null, analyses: [], category: 'all', priority: 'all', search: '', historyStatus: 'all' };
 let routeEpoch = 0;
@@ -330,14 +332,24 @@ function historyView() {
   return heading(t('Analysis history'), t('Revisit the evidence. Every report belongs to a specific revision.'), button(t('New analysis'), '#repositories', '', 'plus')) + `<div class="stack"><section class="panel"><div class="panel-header"><div><h2>${e(t("Past analyses"))}<span class="section-count">${state.analyses.length}</span></h2><p>${copy(t("Reports stay in your history until you delete them."), t("Example reports stay in memory until deleted or the page is reloaded."))}</p></div>${live ? '' : `<button class="button secondary" type="button" data-action="reset">${e(t("Reset examples"))}</button>`}</div><div class="report-toolbar"><label class="search-field">${icon('search')}<input id="history-search" type="search" value="${e(state.search)}" placeholder="${e(t("Search repositories…"))}" aria-label="${e(t("Search analysis history"))}"></label><label class="filter-label" for="status-filter">${e(t("Status"))}<select id="status-filter"><option value="all">${e(t("All statuses"))}</option>${['completed', 'partial', 'failed', 'queued', 'running'].map(s => `<option value="${s}"${state.historyStatus === s ? ' selected' : ''}>${titleCase(s)}</option>`).join('')}</select></label></div><div id="history-results" aria-live="polite">${historyRows()}</div></section>${notice(t('Partial is not complete'), t('A partial report contains findings from the checks that finished. Review skipped and failed checks before interpreting the results.'), 'warning')}</div>`;
 }
 
+function showLoading(page) {
+  const welcoming = live && !state.user && (page === 'welcome' || page === 'start');
+  if (welcoming) document.body.classList.add('welcome-page');
+  else document.body.classList.remove('welcome-page');
+  main.setAttribute('aria-busy', 'true');
+  main.setAttribute('data-loading-page', page);
+  main.innerHTML = welcoming ? welcomeLoadingMarkup : workspaceLoadingMarkup;
+  const status = main.querySelector('[role="status"]');
+  if (status) status.textContent = t('Loading…');
+}
+
 async function render({ focus = true } = {}) {
   const epoch = ++routeEpoch;
   clearTimeout(pollTimer);
-  updateChrome();
   let [page, id, detail] = route();
   const integrationPage = ['integrations', 'connection'].includes(page);
-  main.setAttribute('aria-busy', 'true');
-  main.innerHTML = `<div class="loading-state" role="status">${e(t("Loading workspace…"))}<div class="skeleton short"></div><div class="skeleton"></div></div>`;
+  updateChrome();
+  showLoading(page);
   try {
     if (live) {
       let session;
@@ -357,6 +369,7 @@ async function render({ focus = true } = {}) {
         if (page === 'welcome' || page === 'start') {
           page = 'repositories';
           history.replaceState(null, '', '#repositories');
+          showLoading(page);
         }
       } else if (!integrationPage) {
         const configuration = page === 'start' ? await service.configuration() : null;

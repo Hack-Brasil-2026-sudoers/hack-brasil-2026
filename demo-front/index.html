@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="./styles.css">
     <script type="module" src="./app.js"></script>
   </head>
-  <body>
+  <body class="welcome-page">
     <a class="skip-link" href="#main" data-i18n>Skip to content</a>
     <div class="app-shell">
       <aside class="sidebar" aria-label="Repository navigation" data-i18n-label="Repository navigation">
@@ -37,10 +37,77 @@
           </div>
           <div id="workspace-languages"></div>
         </header>
-        <main id="main" tabindex="-1" aria-busy="true"><div class="loading-state" role="status" data-i18n>Loading workspace…</div></main>
+        <main id="main" tabindex="-1" aria-busy="true">
+          <p class="sr-only" role="status" data-i18n>Loading…</p>
+          <div class="welcome welcome-skeleton" aria-hidden="true">
+            <div class="welcome-header">
+              <img class="brand-logo" src="./assets/brand/logo-horizontal.svg" width="1478" height="298" alt="">
+              <span class="skeleton skeleton-language"></span>
+            </div>
+            <div class="welcome-skeleton-heading">
+              <span class="skeleton skeleton-title"></span>
+              <span class="skeleton skeleton-title"></span>
+              <span class="skeleton"></span>
+              <span class="skeleton"></span>
+            </div>
+            <div class="welcome-scope welcome-skeleton-intro">
+              <div class="skeleton-card"><span class="skeleton"></span><span class="skeleton"></span></div>
+              <div class="skeleton-card"><span class="skeleton"></span><span class="skeleton"></span></div>
+            </div>
+            <div class="welcome-options welcome-skeleton-start">
+              <div class="panel welcome-option">
+                <span class="skeleton skeleton-icon"></span>
+                <span class="skeleton skeleton-option-title"></span>
+                <span class="skeleton skeleton-option-description"></span>
+                <span class="skeleton skeleton-welcome-button"></span>
+              </div>
+              <div class="panel welcome-option welcome-option-primary">
+                <span class="skeleton skeleton-icon"></span>
+                <span class="skeleton skeleton-option-title"></span>
+                <span class="skeleton skeleton-option-description"></span>
+                <span class="skeleton skeleton-welcome-button"></span>
+              </div>
+            </div>
+            <div class="welcome-actions"><span class="skeleton skeleton-welcome-button"></span></div>
+          </div>
+        </main>
         <footer class="workspace-footer"><span data-i18n>Findings guide investigation. They do not guarantee security.</span><span>CyberCheck · Hack Brasil 2026</span></footer>
       </div>
     </div>
+    <template id="workspace-loading">
+      <p class="sr-only" role="status" data-i18n>Loading…</p>
+      <div class="loading-state" aria-hidden="true">
+        <div class="skeleton-header">
+          <div class="skeleton-lines">
+            <span class="skeleton skeleton-title"></span>
+            <span class="skeleton"></span>
+          </div>
+          <span class="skeleton skeleton-action"></span>
+        </div>
+        <div class="skeleton-metrics">
+          <div class="skeleton-card"><span class="skeleton"></span><span class="skeleton"></span></div>
+          <div class="skeleton-card"><span class="skeleton"></span><span class="skeleton"></span></div>
+          <div class="skeleton-card"><span class="skeleton"></span><span class="skeleton"></span></div>
+        </div>
+        <div class="skeleton-list">
+          <div class="skeleton-row">
+            <span class="skeleton skeleton-icon"></span>
+            <div class="skeleton-lines"><span class="skeleton"></span><span class="skeleton"></span></div>
+            <span class="skeleton skeleton-tag"></span>
+          </div>
+          <div class="skeleton-row">
+            <span class="skeleton skeleton-icon"></span>
+            <div class="skeleton-lines"><span class="skeleton"></span><span class="skeleton"></span></div>
+            <span class="skeleton skeleton-tag"></span>
+          </div>
+          <div class="skeleton-row">
+            <span class="skeleton skeleton-icon"></span>
+            <div class="skeleton-lines"><span class="skeleton"></span><span class="skeleton"></span></div>
+            <span class="skeleton skeleton-tag"></span>
+          </div>
+        </div>
+      </div>
+    </template>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     <dialog id="confirmation" aria-labelledby="confirmation-title" aria-describedby="confirmation-description">
       <form method="dialog"><div id="confirmation-icon"></div><h2 id="confirmation-title">Delete this analysis?</h2><p id="confirmation-description"></p><div class="dialog-actions"><button class="button secondary" value="cancel" autofocus data-i18n>Cancel</button><button class="button danger" id="confirm-action" value="confirm">Delete analysis</button></div></form>
