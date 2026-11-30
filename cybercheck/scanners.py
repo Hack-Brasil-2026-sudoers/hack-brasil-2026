@@ -188,6 +188,11 @@ def parse_betterleaks(data, source):
     return results
 
 
+def osv_severity(advisory):
+    severity = str((advisory.get("database_specific") or {}).get("severity", "unknown")).lower()
+    return severity if severity in PRIORITIES else "unknown"
+
+
 def parse_osv(data, source):
     if not isinstance(data, dict) or not isinstance(data.get("results"), list):
         raise ValueError("Invalid OSV-Scanner output format")
@@ -196,24 +201,35 @@ def parse_osv(data, source):
         path = safe_path(group["source"]["path"], source)
         for package in group.get("packages", []):
             info = package["package"]
-            for vuln in package.get("vulnerabilities", []):
-                severity = str((vuln.get("database_specific") or {}).get("severity", "unknown")).lower()
-                if severity not in PRIORITIES:
-                    severity = "unknown"
-                fixed = sorted({event["fixed"] for affected in vuln.get("affected", [])
+            remaining = {advisory["id"]: advisory for advisory in package.get("vulnerabilities", [])}
+            advisory_groups = []
+            # OSV identifies equivalent advisories for this exact package and version.
+            for equivalent in package.get("groups") or []:
+                matches = [remaining.pop(identity) for identity in equivalent["ids"] if identity in remaining]
+                if matches:
+                    advisory_groups.append(matches)
+            advisory_groups.extend([advisory] for advisory in remaining.values())
+            for advisories in advisory_groups:
+                primary = min(advisories, key=lambda advisory: (
+                    PRIORITIES.get(osv_severity(advisory), len(PRIORITIES)), advisory["id"],
+                ))
+                fixed = sorted({event["fixed"] for advisory in advisories for affected in advisory.get("affected", [])
                                 if affected.get("package", info).get("name") == info["name"]
                                 and affected.get("package", info).get("ecosystem") == info["ecosystem"]
                                 for span in affected.get("ranges", []) for event in span.get("events", [])
                                 if "fixed" in event})
-                identity = vuln["id"]
+                identity = primary["id"]
+                evidence = {"package": info["name"], "version": info["version"], "ecosystem": info["ecosystem"],
+                            "advisory": identity, "fixed_versions": fixed,
+                            "url": "https://osv.dev/vulnerability/" + identity}
+                if len(advisories) > 1:
+                    evidence["advisory_ids"] = sorted(advisory["id"] for advisory in advisories)
                 results.append(finding(
                     "osv-scanner", identity, "vulnerable_dependency", f"Affected dependency: {info['name']}",
-                    path, None, severity, "version_match",
+                    path, None, osv_severity(primary), "version_match",
                     "Evaluate a compatible fixed version, update the lockfile, and test the project. "
                     "A version match does not establish exploitability.",
-                    {"package": info["name"], "version": info["version"], "ecosystem": info["ecosystem"],
-                     "advisory": identity, "fixed_versions": fixed,
-                     "url": "https://osv.dev/vulnerability/" + identity},
+                    evidence,
                 ))
     return results
 

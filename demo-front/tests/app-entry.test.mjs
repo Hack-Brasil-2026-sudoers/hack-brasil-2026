@@ -196,6 +196,45 @@ test('simulated findings do not link to fictional GitHub repositories', async t 
   assert.doesNotMatch(page.html, /View on GitHub/);
 });
 
+const dependencyReport = {
+  id: 'dependency-report', kind: 'repository', repository: 'team/example', commit_sha: 'a'.repeat(40),
+  status: 'completed', created_at: '2026-11-28T12:00:00Z', checks: [],
+  findings: [{
+    tool: 'osv-scanner', rule_id: 'GHSA-example', category: 'vulnerable_dependency',
+    path: 'requirements.txt', line: null, title: 'Affected dependency: example-package',
+    priority: 'high', confidence: 'version_match', recommendation: 'Review updates.',
+    evidence: {
+      package: 'example-package', version: '1.0', ecosystem: 'PyPI', fixed_versions: ['1.1'],
+      advisory: 'GHSA-example', advisory_ids: ['GHSA-example', 'PYSEC-example'],
+    },
+  }, {
+    tool: 'betterleaks', rule_id: 'generic-api-key', category: 'exposed_secret',
+    path: 'credentials.env', line: 2, title: 'Potentially exposed credential',
+    priority: 'review', confidence: 'unknown', evidence: { secret: '[REDACTED]' },
+  }],
+};
+
+test('Portuguese reports show the affected version, grouped advisory IDs and credential guidance', async t => {
+  const page = await openApp(t, '/app/#report/dependency-report', {
+    '/auth/me': [200, { mode: 'github', user: { id: 1, login: 'alice' } }],
+    '/api/analyses/dependency-report': [200, { analysis: dependencyReport }],
+  }, 'pt-BR');
+  assert.match(page.html, />example-package 1\.0<\/a>/);
+  assert.match(page.html, /requirements\.txt<\/span> · GHSA-example, PYSEC-example/);
+  assert.match(page.html, /Versões corrigidas: 1\.1/);
+  assert.match(page.html, /Verifique possíveis credenciais expostas/);
+});
+
+test('dependency details link both advisory records and place the suggested correction before the impact', async t => {
+  const page = await openApp(t, '/app/#finding/dependency-report/0', {
+    '/auth/me': [200, { mode: 'github', user: { id: 1, login: 'alice' } }],
+    '/api/analyses/dependency-report': [200, { analysis: dependencyReport }],
+  });
+  assert.match(page.html, /href="https:\/\/osv\.dev\/vulnerability\/GHSA-example"/);
+  assert.match(page.html, /href="https:\/\/osv\.dev\/vulnerability\/PYSEC-example"/);
+  assert.match(page.html, /<h2>Evidence<\/h2>[\s\S]*<h2>Suggested correction<\/h2>[\s\S]*<h2>Potential impact<\/h2>/);
+});
+
 test('an example finding keeps its content when the language changes', async t => {
   const page = await openApp(t, '/app/?demo=1#finding/demo-completed/0', {}, 'pt-BR');
   assert.match(page.html, /<h1>Possível injeção de SQL<\/h1>/);

@@ -33,6 +33,11 @@ rules:
               - pattern-inside: |
                   import { Agent as $AGENT } from $MODULE;
                   ...
+          - patterns:
+              - pattern: 'new Agent({..., rejectUnauthorized: false, ...})'
+              - pattern-inside: |
+                  import { Agent } from $MODULE;
+                  ...
       - metavariable-regex:
           metavariable: $MODULE
           regex: "^['\"]?(?:node:)?https['\"]?$"
